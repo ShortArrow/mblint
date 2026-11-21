@@ -671,14 +671,19 @@ $("clear").addEventListener("click", () => {
 $("theme").addEventListener("click", (event) =>
   switchTheme(toggleTheme(document.documentElement.dataset.theme as Theme), event.currentTarget as HTMLElement),
 );
+/** Closes `dialog` when a click lands on its backdrop, outside the box it draws. */
+function closesOnClickOutside(dialog: HTMLDialogElement): void {
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+}
+
 const github = $<HTMLDialogElement>("github");
 $("github-open").addEventListener("click", () => {
   $("github-error").hidden = true;
   github.showModal();
 });
-github.addEventListener("click", (event) => {
-  if (event.target === github) github.close();
-});
+closesOnClickOutside(github);
 $("github-close").addEventListener("click", () => github.close());
 $<HTMLFormElement>("github-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -748,13 +753,11 @@ async function openLink(): Promise<void> {
 }
 
 const settings = $<HTMLDialogElement>("settings");
-const publish = $("publish") as HTMLDialogElement;
+const publish = $<HTMLDialogElement>("publish");
 $("notices").addEventListener("click", (event) => {
   if ((event.target as Element).closest("[data-publish]")) publish.showModal();
 });
-publish.addEventListener("click", (event) => {
-  if (event.target === publish) publish.close();
-});
+closesOnClickOutside(publish);
 
 $("settings-open").addEventListener("click", () => {
   const choice = themeChoice(storedTheme());
@@ -762,9 +765,7 @@ $("settings-open").addEventListener("click", () => {
   $<HTMLInputElement>("labels").checked = document.documentElement.dataset.labels === "on";
   settings.showModal();
 });
-settings.addEventListener("click", (event) => {
-  if (event.target === settings) settings.close();
-});
+closesOnClickOutside(settings);
 settings.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement;
   if (input.name === "theme") switchTheme(input.value as ThemeChoice, input);
