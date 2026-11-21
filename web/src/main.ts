@@ -380,6 +380,27 @@ function setWidth(side: Side, width: number, store: boolean): void {
   if (store) writePref(widthKey(side), String(width));
 }
 
+/**
+ * Follows the pointer pressed on `handle` by `down`, passing each move to `move` and calling `end` once it is released,
+ * the handle drawn active and the page drawn resizing until then.
+ */
+function follow(handle: HTMLElement, down: PointerEvent, move: (event: PointerEvent) => void, end: () => void): void {
+  handle.setPointerCapture(down.pointerId);
+  handle.classList.add("active");
+  document.body.classList.add("resizing");
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener(
+    "lostpointercapture",
+    () => {
+      handle.removeEventListener("pointermove", move);
+      handle.classList.remove("active");
+      document.body.classList.remove("resizing");
+      end();
+    },
+    { once: true },
+  );
+}
+
 /** Lets the handle `handle` resize its sidebar by dragging, by the arrow keys, and back to the default by a double click. */
 function resizable(handle: HTMLElement): void {
   const side = handle.dataset.resize as Side;
@@ -391,20 +412,7 @@ function resizable(handle: HTMLElement): void {
       width = dragWidth(side, start, down.clientX, event.clientX);
       setWidth(side, width, false);
     };
-    handle.setPointerCapture(down.pointerId);
-    handle.classList.add("active");
-    document.body.classList.add("resizing");
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener(
-      "lostpointercapture",
-      () => {
-        handle.removeEventListener("pointermove", move);
-        handle.classList.remove("active");
-        document.body.classList.remove("resizing");
-        setWidth(side, width, true);
-      },
-      { once: true },
-    );
+    follow(handle, down, move, () => setWidth(side, width, true));
   });
   handle.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowLeft" ? -16 : event.key === "ArrowRight" ? 16 : 0;
@@ -472,20 +480,9 @@ function splittable(handle: HTMLElement): void {
       heights = moveBorder(start.heights, start.open, border, event.clientY - down.clientY);
       setHeights(sidebar, heights, false);
     };
-    handle.setPointerCapture(down.pointerId);
-    handle.classList.add("active");
-    document.body.classList.add("resizing");
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener(
-      "lostpointercapture",
-      () => {
-        handle.removeEventListener("pointermove", move);
-        handle.classList.remove("active");
-        document.body.classList.remove("resizing");
-        if (heights !== null) setHeights(sidebar, heights, true);
-      },
-      { once: true },
-    );
+    follow(handle, down, move, () => {
+      if (heights !== null) setHeights(sidebar, heights, true);
+    });
   });
   handle.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowUp" ? -16 : event.key === "ArrowDown" ? 16 : 0;
