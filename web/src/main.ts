@@ -18,10 +18,10 @@ import { flag, flagValue, readPref, removePref, writePref } from "./prefs";
 import { sizePanes } from "./panes";
 import {
   applyTheme,
-  coverRadius,
   prefersDark,
   resolveTheme,
   storedTheme,
+  switchTheme,
   type Theme,
   type ThemeChoice,
   themeChoice,
@@ -372,27 +372,6 @@ function showList(name: List, open: boolean): void {
 }
 
 /** Applies `choice`, revealing the new theme in a circle growing from `origin` when it changes. */
-function switchTheme(choice: ThemeChoice, origin: HTMLElement): void {
-  const apply = () => applyTheme(choice);
-  const next = resolveTheme(choice === "system" ? null : choice, prefersDark());
-  const start = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } })
-    .startViewTransition;
-  if (!start || next === document.documentElement.dataset.theme || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    apply();
-    return;
-  }
-  const rect = origin.getBoundingClientRect();
-  const x = rect.left + rect.width / 2;
-  const y = rect.top + rect.height / 2;
-  const radius = coverRadius(x, y, innerWidth, innerHeight);
-  start.call(document, apply).ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: 400, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
-    );
-  });
-}
-
 document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark());
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
