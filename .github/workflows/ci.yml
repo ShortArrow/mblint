@@ -62,6 +62,12 @@ jobs:
       - run: npm run build-storybook
       - run: npm run test:stories
       - run: npm run build
+      - name: Check what the two builds publish
+        run: |
+          cmp public/_headers dist/_headers
+          test -f dist/privacy.html
+          test -f storybook-static/privacy.html
+          test ! -e storybook-static/_headers
 
   marketplace:
     runs-on: ubuntu-latest
