@@ -11,6 +11,11 @@ export type Env = {
 
 const KEY = "answer";
 
+/** `html` as a response with `status`, typed as an HTML page. */
+function page(html: string, status = 200): Response {
+  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
 /** The store of GitHub's answer under `KEY` in `kv`. */
 function storeIn(kv: Env["LISTING"]): Store {
   return {
@@ -34,14 +39,10 @@ export async function handle(
   fetch: (request: Request) => Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === "/privacy") return new Response(renderPrivacy(), { headers: { "content-type": "text/html; charset=utf-8" } });
+  if (url.pathname === "/privacy") return page(renderPrivacy());
   if (url.pathname !== "/") return new Response("Not found", { status: 404 });
   const answer = await currentAnswer(now, storeIn(env.LISTING), () => searchTopic(env.GITHUB_TOKEN, fetch));
-  const status = answer.kind === "answer" ? 200 : 503;
-  return new Response(renderPage(answer, EXCLUDED, url.searchParams.get("q") ?? "", now), {
-    status,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return page(renderPage(answer, EXCLUDED, url.searchParams.get("q") ?? "", now), answer.kind === "answer" ? 200 : 503);
 }
 
 export default {
