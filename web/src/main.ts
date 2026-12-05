@@ -14,7 +14,7 @@ import type { SocketCategory } from "./report/SocketCategory";
 import { rigToml, takes } from "./rig";
 import { newFile, newRig, type Template } from "./templates";
 import { type Address, fetchRoot, parseAddress, readLink, rootOf, withRepository, writeLink } from "./github";
-import { flag, flagValue, readPref, removePref, writePref } from "./prefs";
+import { flag, flagValue, readPref, writePref } from "./prefs";
 import { sizePanes } from "./panes";
 import {
   applyTheme,
