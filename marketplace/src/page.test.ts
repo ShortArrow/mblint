@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { HOUR } from "./answer";
-import { renderPage } from "./page";
+import { renderPage, renderPrivacy } from "./page";
 
 const NOW = Date.UTC(2026, 10, 13, 12);
 
@@ -86,5 +86,15 @@ describe("renderPage", () => {
 
   it("says GitHub cannot be reached and to try again later", () => {
     expect(renderPage({ kind: "unreachable" }, [], "", NOW)).toContain("GitHub cannot be reached");
+  });
+});
+
+describe("renderPrivacy", () => {
+  it("says, citing Cloudflare, that Web Analytics does not log the query that carries the text the list is narrowed by", () => {
+    const privacy = new DOMParser().parseFromString(renderPrivacy(), "text/html");
+    const faq = privacy.querySelector('a[href="https://developers.cloudflare.com/web-analytics/faq/"]')!;
+    const said = faq.closest("p")!.textContent!.replace(/\s+/g, " ");
+    expect(said).toContain("does not log the query");
+    expect(said).toContain("the text you narrow the list by");
   });
 });
