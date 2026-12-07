@@ -86,7 +86,7 @@ The last line needs the `wasm32-unknown-unknown` target (`rustup target add wasm
 | Path | Contents |
 | --- | --- |
 | `.cargo` | Cargo settings, including where ts-rs writes the report types |
-| `.github/workflows` | CI, which runs the checks above and a scan for leaked secrets |
+| `.github/workflows` | CI, which runs the checks above and a scan for leaked secrets, and a weekly check that Cloudflare's FAQ on Web Analytics, which the privacy pages cite, still says it does not log query strings |
 | `crates/mblint` | The `mblint` command line, which prints the core's report |
 | `crates/mblint-core` | Topology model and resolution passes, shared by the CLI and the Wasm build |
 | `crates/mblint-wasm` | The core as Wasm for the web simulator, which returns the core's report |
