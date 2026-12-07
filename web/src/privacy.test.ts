@@ -13,11 +13,12 @@ function paragraphLinking(path: string, href: string): string | null {
 }
 
 describe("the privacy pages", () => {
-  it("say, citing Cloudflare, that Web Analytics does not log the query, which names what the simulator opens", () => {
+  it("say, citing Cloudflare, that Web Analytics does not log the query, and what the query holds on each of the three sites", () => {
     const said = paragraphLinking("public/privacy.html", FAQ);
     expect(said).toContain("does not log the query");
-    expect(said).toContain("the GitHub folder and the rig the simulator opens");
-    expect(said).toContain("the text the marketplace's list is narrowed by");
+    expect(said).toContain("on the simulator, the GitHub folder and the rig it opens");
+    expect(said).toContain("on the marketplace, the text its list is narrowed by");
+    expect(said).toContain("on the Storybook, the story shown");
   });
 
   it("say on the Storybook's page, citing Cloudflare, that Web Analytics does not log the query, which names the story shown", () => {
