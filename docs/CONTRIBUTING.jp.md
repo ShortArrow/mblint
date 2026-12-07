@@ -93,5 +93,6 @@ for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root
 | `data/` | 基準ボードを収めるデータルート |
 | `docs/` | 要求仕様、仕様書、ADR、未決事項 |
 | `docs/examples` | mblint を試すための、製品ではない例のファイル |
+| `scripts/` | マーケットプレイスのプライバシーのページが拠る Cloudflare の設定を、読み取りだけで出力するスクリプト。API token を持つ人が実行する |
 | `web/` | Web シミュレーターのページ。TypeScript で書く。Cloudflare Workers の設定も置く |
 | `web/src/report` | コアから生成した、TypeScript 向けのレポートの型 |

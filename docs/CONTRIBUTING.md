@@ -93,5 +93,6 @@ The last line needs the `wasm32-unknown-unknown` target (`rustup target add wasm
 | `data/` | Data root holding the reference boards |
 | `docs/` | Requirements, specifications, ADRs and open issues |
 | `docs/examples` | Example files that are not products, for trying mblint |
+| `scripts/` | A script that prints, read-only, the Cloudflare settings the marketplace's privacy page depends on, for someone holding an API token to run |
 | `web/` | The web simulator page, in TypeScript, and its Cloudflare Workers configuration |
 | `web/src/report` | The report types for TypeScript, generated from the core |
