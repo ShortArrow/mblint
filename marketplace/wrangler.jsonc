@@ -3,6 +3,7 @@
   "name": "mblint-marketplace",
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
+  "upload_source_maps": true,
   "preview_urls": true,
   "previews": {},
   "kv_namespaces": [{ "binding": "LISTING" }],
