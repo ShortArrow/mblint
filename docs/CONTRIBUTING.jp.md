@@ -86,12 +86,13 @@ for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root
 | パス | 内容 |
 | --- | --- |
 | `.cargo` | Cargo の設定。ts-rs がレポートの型を書き出す場所も決める |
-| `.github/workflows` | CI。上の検査と、漏れたシークレットの走査を実行する |
+| `.github/workflows` | CI。上の検査と、漏れたシークレットの走査を実行する。プライバシーのページが出典にする Cloudflare の Web Analytics の FAQ が、query string を記録しないと今も書いているかを、週に一度確かめる |
 | `crates/mblint` | `mblint` コマンドライン。コアのレポートを出力する |
 | `crates/mblint-core` | トポロジーモデルと解決パス。CLI と Wasm ビルドで共有する |
 | `crates/mblint-wasm` | Web シミュレーター向けの、コアの Wasm ビルド。コアのレポートを返す |
 | `data/` | 基準ボードを収めるデータルート |
 | `docs/` | 要求仕様、仕様書、ADR、未決事項 |
 | `docs/examples` | mblint を試すための、製品ではない例のファイル |
+| `scripts/` | マーケットプレイスのプライバシーのページが拠る Cloudflare の設定を、読み取りだけで出力するスクリプト。API token を持つ人が実行する |
 | `web/` | Web シミュレーターのページ。TypeScript で書く。Cloudflare Workers の設定も置く |
 | `web/src/report` | コアから生成した、TypeScript 向けのレポートの型 |
