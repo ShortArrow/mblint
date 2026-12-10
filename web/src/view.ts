@@ -36,24 +36,29 @@ export function colour(path: string): string {
   return `hsl(${hash % 360} 62% 50%)`;
 }
 
+/** The generation and the lane count of `link`, as in `Gen4 x16`. */
 export function linkText(link: LinkWidth): string {
   return `Gen${link.generation} x${link.lanes}`;
 }
 
+/** The protocol and the width of the interface of `device`, or its type when it has no interface. */
 export function interfaceText(device: Device): string {
   return device.interface ? `${device.interface.protocol.toUpperCase()} ${linkText(device.interface)}` : device.type;
 }
 
+/** The blocks of `row`, each `px` pixels wide per unit of its width and coloured by `colourOf`. */
 function blocks(row: Block[], px: number, colourOf: (block: Block) => string): string {
   return row
     .map((block) => `<span class="blk ${block.mark ?? ""}" style="width:${block.width * px}px;background:${colourOf(block)}"></span>`)
     .join("");
 }
 
+/** A labelled bar: `label` before the blocks `bar`, and `text` after them as text. */
 function barRow(label: string, bar: string, text: string): string {
   return `<div class="bar-row"><span class="bar-label">${label}</span><span class="bar">${bar}</span><span class="bar-text mono">${escape(text)}</span></div>`;
 }
 
+/** The socket `socket` named `id`: its device, what it needs and offers, and its link, marked by a finding about it. */
 function socketHtml(id: string, socket: Socket, context: BracketContext, scale: Scale): string {
   const { entries, report, selected } = context;
   const device = socket.device === null ? null : entries[socket.device];
@@ -79,6 +84,7 @@ function socketHtml(id: string, socket: Socket, context: BracketContext, scale: 
   </div>`;
 }
 
+/** The box of the node at the top of `tree`, by its kind; nothing for a controller. */
 function nodeHtml(tree: TreeNode, context: BracketContext, scale: Scale): string {
   const { id, node } = tree;
   switch (node.kind) {
@@ -103,6 +109,7 @@ function nodeHtml(tree: TreeNode, context: BracketContext, scale: Scale): string
   }
 }
 
+/** The node at the top of `tree` with its children below it, wired as a branch. */
 function branchHtml(tree: TreeNode, context: BracketContext, scale: Scale): string {
   const live = tree.node.kind === "socket" && tree.node.device !== null;
   const kids = tree.children.length

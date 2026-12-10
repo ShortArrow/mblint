@@ -51,6 +51,7 @@ export function scaleFor(lengths: number[], width: number): number {
   return longest > 0 ? width / longest : 0;
 }
 
+/** One block per lane of `link`, marked with `mark` past the first `other` Gbps, merged when there are more lanes than `MAX_BLOCKS`. */
 function lanes(link: LinkWidth, other: number, mark: Block["mark"]): Block[] {
   const width = LANE_GBPS[link.generation] ?? 0;
   if (link.lanes > MAX_BLOCKS) {
