@@ -74,20 +74,30 @@ describe("handle", () => {
       found: [{ full_name: "kept/rigs", description: null, stargazers_count: 1, pushed_at: "", html_url: "https://github.com/kept/rigs" }],
     };
     const env = envOf(JSON.stringify(kept));
-    const refuse = async () => Promise.reject(new Error("GitHub was asked"));
+    const asked: string[] = [];
+    const other = async (request: Request) => {
+      asked.push(request.url);
+      return github();
+    };
 
-    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), env, NOW, refuse);
+    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), env, NOW, other);
 
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("kept/rigs");
+    expect(asked).toEqual([]);
     expect(env.put).toEqual([]);
   });
 
   it("answers 503 when GitHub cannot be reached and nothing is kept", async () => {
-    const refuse = async () => new Response("", { status: 403 });
+    const asked: string[] = [];
+    const refuse = async (request: Request) => {
+      asked.push(new URL(request.url).pathname);
+      return new Response("", { status: 403 });
+    };
 
     const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, refuse);
 
+    expect(asked).toEqual(["/search/repositories"]);
     expect(response.status).toBe(503);
     expect(await response.text()).toContain("GitHub cannot be reached; try again later.");
   });
