@@ -145,6 +145,48 @@ describe("fetchRoot", () => {
       refused: expect.stringMatching(/too often/),
     });
   });
+
+  it("refuses with the same words when GitHub answers 429 without the rate limit header", async () => {
+    const { fetch } = fakeFetch({ [API]: { status: 429, json: {} } });
+
+    expect(await fetchRoot({ owner: "acme", repo: "rigs", ref: null, path: "" }, fetch)).toEqual({
+      refused: expect.stringMatching(/too often/),
+    });
+  });
+
+  it("refuses with the status when GitHub answers any other failure", async () => {
+    const { fetch } = fakeFetch({ [`${API}/git/trees/main?recursive=1`]: { status: 500, json: {} } });
+
+    expect(await fetchRoot({ owner: "acme", repo: "rigs", ref: "main", path: "" }, fetch)).toEqual({
+      refused: "GitHub answered 500.",
+    });
+  });
+
+  it("refuses a listing GitHub cut short, however few TOML files it shows", async () => {
+    const { fetch, asked } = fakeFetch({
+      [`${API}/git/trees/main?recursive=1`]: { json: { truncated: true, tree: [{ path: "a.toml", type: "blob", size: 1 }] } },
+      [`${RAW}/main/a.toml`]: { text: "a" },
+    });
+
+    expect(await fetchRoot({ owner: "acme", repo: "rigs", ref: "main", path: "" }, fetch)).toEqual({
+      refused: expect.stringMatching(/more than 200/),
+    });
+    expect(asked.filter((url) => url.startsWith(RAW))).toEqual([]);
+  });
+
+  it("takes no file when GitHub refuses one of them", async () => {
+    const { fetch } = fakeFetch({
+      [`${API}/git/trees/main?recursive=1`]: {
+        json: { truncated: false, tree: [{ path: "a.toml", type: "blob", size: 1 }, { path: "b.toml", type: "blob", size: 1 }] },
+      },
+      [`${RAW}/main/a.toml`]: { text: "a" },
+      [`${RAW}/main/b.toml`]: { status: 500, text: "" },
+    });
+
+    expect(await fetchRoot({ owner: "acme", repo: "rigs", ref: "main", path: "" }, fetch)).toEqual({
+      refused: "GitHub answered 500.",
+    });
+  });
 });
 
 describe("readLink", () => {
