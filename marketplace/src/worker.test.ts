@@ -68,6 +68,30 @@ describe("handle", () => {
     expect(env.put).toEqual([]);
   });
 
+  it("lists what the store keeps while it is younger than an hour, without asking GitHub or keeping it again", async () => {
+    const kept = {
+      at: NOW - 1,
+      found: [{ full_name: "kept/rigs", description: null, stargazers_count: 1, pushed_at: "", html_url: "https://github.com/kept/rigs" }],
+    };
+    const env = envOf(JSON.stringify(kept));
+    const refuse = async () => Promise.reject(new Error("GitHub was asked"));
+
+    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), env, NOW, refuse);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("kept/rigs");
+    expect(env.put).toEqual([]);
+  });
+
+  it("answers 503 when GitHub cannot be reached and nothing is kept", async () => {
+    const refuse = async () => new Response("", { status: 403 });
+
+    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, refuse);
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain("GitHub cannot be reached; try again later.");
+  });
+
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
   });
