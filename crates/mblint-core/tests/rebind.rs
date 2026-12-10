@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use mblint_core::rig::rebind;
+use mblint_core::rig::{Rig, rebind};
 
 fn bindings(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
@@ -95,6 +95,41 @@ fn adds_to_an_inline_table_as_one_more_pair() {
         text,
         inline.replace(r#""g.toml" }"#, r#""g.toml", M2 = "m.toml" }"#),
     );
+}
+
+#[test]
+fn removes_from_an_inline_table_keeping_it_inline() {
+    let inline = "schema_version = \"2.0.0\"
+name = \"x\"
+board = \"b.toml\"
+bindings = { PCIE1 = \"g.toml\", M2 = \"m.toml\" }
+";
+
+    let one = rebind(inline, "b.toml", &bindings(&[("M2", "m.toml")])).unwrap();
+    let none = rebind(inline, "b.toml", &BTreeMap::new()).unwrap();
+
+    assert_eq!(one, inline.replace(r#"PCIE1 = "g.toml", "#, ""));
+    assert_eq!(
+        none,
+        inline.replace(r#"{ PCIE1 = "g.toml", M2 = "m.toml" }"#, "{}"),
+    );
+}
+
+#[test]
+fn writes_a_socket_inside_an_adapter_under_a_quoted_key() {
+    let more = bindings(&[
+        ("PCIE1", "devices/gpu.toml"),
+        ("M2_1", "devices/ssd.toml"),
+        ("PCIE1.M2_1", "devices/ssd2.toml"),
+    ]);
+
+    let text = rebind(RIG, "boards/a.toml", &more).unwrap();
+
+    assert_eq!(
+        text,
+        format!("{RIG}\"PCIE1.M2_1\" = \"devices/ssd2.toml\"\n"),
+    );
+    assert_eq!(Rig::from_toml(&text).unwrap().bindings, more);
 }
 
 #[test]
