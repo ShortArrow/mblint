@@ -54,6 +54,12 @@ fn text_report_carries_each_diagnostic_message() {
 }
 
 #[test]
+fn text_report_carries_its_status() {
+    assert!(stdout(&lint("boards/test/board.toml", false)).contains("status: ok"));
+    assert!(stdout(&lint("boards/test/orphan.toml", false)).contains("status: error"));
+}
+
+#[test]
 fn board_path_leaving_the_data_root_exits_2() {
     let output = lint("../data/boards/test/board.toml", true);
 
