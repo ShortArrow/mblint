@@ -41,6 +41,15 @@ describe("searchTopic", () => {
     expect(github.requests).toHaveLength(2);
   });
 
+  it("stops after the tenth page, the last GitHub's search serves, even when it is full", async () => {
+    const full = Array.from({ length: 100 }, (_, i) => repository(i));
+    const github = fetchOf(Array.from({ length: 12 }, () => full));
+    expect(await searchTopic("t", github.fetch)).toHaveLength(1000);
+    expect(github.requests.map((request) => new URL(request.url).searchParams.get("page"))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `${i + 1}`),
+    );
+  });
+
   it("fails when GitHub refuses", async () => {
     await expect(searchTopic("t", fetchOf([[]], 403).fetch)).rejects.toThrow("403");
   });
