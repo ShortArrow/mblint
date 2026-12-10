@@ -105,10 +105,12 @@ board = \"b.toml\"
 bindings = { PCIE1 = \"g.toml\", M2 = \"m.toml\" }
 ";
 
-    let one = rebind(inline, "b.toml", &bindings(&[("M2", "m.toml")])).unwrap();
+    let last = rebind(inline, "b.toml", &bindings(&[("M2", "m.toml")])).unwrap();
+    let first = rebind(inline, "b.toml", &bindings(&[("PCIE1", "g.toml")])).unwrap();
     let none = rebind(inline, "b.toml", &BTreeMap::new()).unwrap();
 
-    assert_eq!(one, inline.replace(r#"PCIE1 = "g.toml", "#, ""));
+    assert_eq!(last, inline.replace(r#"PCIE1 = "g.toml", "#, ""));
+    assert_eq!(first, inline.replace(r#", M2 = "m.toml""#, ""));
     assert_eq!(
         none,
         inline.replace(r#"{ PCIE1 = "g.toml", M2 = "m.toml" }"#, "{}"),
