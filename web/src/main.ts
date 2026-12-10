@@ -371,7 +371,6 @@ function showList(name: List, open: boolean): void {
   document.querySelector(`[data-fold="${name}"]`)?.setAttribute("aria-expanded", String(open));
 }
 
-/** Applies `choice`, revealing the new theme in a circle growing from `origin` when it changes. */
 document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark());
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
