@@ -187,6 +187,32 @@ fn empty_slots_wired_to_a_root_overcommit_it() {
 }
 
 #[test]
+fn pcie_slot_wired_to_a_root_draws_its_electrical_lanes() {
+    let board = board(&format!(
+        r#"{PEG_HEADER}{CPU_GPP_ROOT}
+[nodes.PCI_E3]
+type = "socket"
+category = "pcie_slot"
+parent = "root_cpu_gpp"
+slot_index = 7
+physical_form_factor = "x16"
+max_electrical_lanes = 8
+"#
+    ));
+
+    let result = resolve_lanes(&board, &occupied(&[]));
+
+    assert_eq!(
+        result.diagnostics,
+        vec![Diagnostic::LaneOvercommit {
+            root: "root_cpu_gpp".into(),
+            supplied: 4,
+            demanded: 8,
+        }]
+    );
+}
+
+#[test]
 fn slot_without_stated_lanes_and_sata_port_draw_nothing_from_a_root() {
     let board = board(&format!(
         r#"{PEG_HEADER}{CPU_GPP_ROOT}{}{}
