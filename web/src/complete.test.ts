@@ -64,6 +64,15 @@ describe("complete", () => {
     expect(offered(board, "[nodes.x]\nwhen = { |")).toEqual([]);
     expect(offered(board, "[nodes.x]\nnot_a_key.|")).toEqual([]);
   });
+
+  it("is null, not an empty offer, where it offers nothing", () => {
+    const at = (schema: object, doc: string) => complete(schema, doc, doc.length);
+
+    expect(at(device, 'type = "card"\ninterface = { protocol = ')).toBeNull();
+    expect(at(board, "[nodes.x]\nnot_a_key.")).toBeNull();
+    expect(at(board, "[nodes.x]\nnot_a_key = ")).toBeNull();
+    expect(at(board, "[nodes.x]\ntwo words")).toBeNull();
+  });
 });
 
 describe("faultPosition", () => {
