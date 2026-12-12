@@ -1,0 +1,13 @@
+schema_version = "2.0.0"
+id = "ssd_gen3"
+name = "Test Gen3 SSD"
+type = "m2_module"
+
+[interface]
+protocol = "pcie"
+generation = 3
+lanes = 4
+
+[physical]
+keys = ["M"]
+form_factor = "2280"
