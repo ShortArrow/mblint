@@ -96,6 +96,55 @@ fn text_report_carries_the_link_of_each_rated_device() {
 }
 
 #[test]
+fn text_report_writes_its_severity_before_each_message() {
+    let warned = stdout(&check("rigs/warning.toml", false));
+    let failed = stdout(&check("rigs/error.toml", false));
+
+    assert!(
+        warned
+            .lines()
+            .any(|line| line
+                == "warning: PCIE1 runs at 63.02 Gbps, below the 252.06 Gbps it requires."),
+        "{warned}"
+    );
+    assert!(
+        failed.lines().any(
+            |line| line == "error: The device in M2_1 is not made for that category of socket."
+        ),
+        "{failed}"
+    );
+}
+
+#[test]
+fn text_report_names_only_the_passes_after_the_one_that_found_the_error() {
+    let text = stdout(&check("rigs/lanes_error.toml", false));
+
+    assert!(
+        text.lines()
+            .any(|line| line == "not run: tunnels, throughput"),
+        "{text}"
+    );
+}
+
+#[test]
+fn text_report_has_no_line_of_passes_not_run_when_all_ran() {
+    let text = stdout(&check("rigs/ok.toml", false));
+
+    assert_eq!(text, "status: ok\n");
+}
+
+#[test]
+fn text_report_writes_a_link_as_its_generation_then_its_lanes() {
+    let text = stdout(&check("rigs/gen3.toml", false));
+
+    assert!(
+        text.lines()
+            .any(|line| line == "M2_1: PCIe Gen3 x4, 31.51 Gbps"),
+        "{text}"
+    );
+}
+
+#[test]
 fn clean_rig_exits_0() {
     let output = check("rigs/ok.toml", false);
 
