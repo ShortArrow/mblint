@@ -28,6 +28,25 @@ fn keeps_every_line_whose_value_stays() {
 }
 
 #[test]
+fn keeps_the_spelling_of_a_value_that_stays() {
+    let literal = RIG
+        .replace(r#""boards/a.toml""#, "'boards/a.toml'")
+        .replace(r#""devices/gpu.toml""#, "'devices/gpu.toml'");
+    let same = bindings(&[("PCIE1", "devices/gpu.toml"), ("M2_1", "devices/ssd.toml")]);
+
+    assert_eq!(rebind(&literal, "boards/a.toml", &same).unwrap(), literal);
+}
+
+#[test]
+fn keeps_the_spacing_of_an_inline_table_whose_keys_stay() {
+    let tight = "schema_version = \"2.0.0\"\nname = \"x\"\nboard = \"b.toml\"\nbindings = {PCIE1=\"g.toml\"}\n";
+
+    let text = rebind(tight, "b.toml", &bindings(&[("PCIE1", "h.toml")])).unwrap();
+
+    assert_eq!(text, tight.replace("g.toml", "h.toml"));
+}
+
+#[test]
 fn changes_a_value_in_place_keeping_its_comments() {
     let changed = bindings(&[("PCIE1", "local/gpu2.toml"), ("M2_1", "devices/ssd.toml")]);
 
