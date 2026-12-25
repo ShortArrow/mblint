@@ -114,7 +114,8 @@ fn settle(interface: &Interface, socket: Capacity, cap: Option<f64>) -> Option<L
     })
 }
 
-/// The capacity of the socket at `path`; `None` if it states no lane count or generation.
+/// The capacity of the socket at `path`; `None` if `path` names no socket of the board or of an
+/// installed adapter, if the socket states no lane count, or if no root is above it.
 ///
 /// A board socket has the smaller of its own `generation` and its root's, and the lanes a mux
 /// allocates to it, or else its `max_lanes` or `max_electrical_lanes`. A socket inside an adapter

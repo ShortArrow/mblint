@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Board",
-  "description": "A motherboard as declared in `boards/<vendor>/<model>.toml`.\n\nNodes are keyed by their id, which contains no `.`; every non-root node names its upstream\nnode in `parent`.",
+  "description": "A motherboard as declared in `boards/<vendor>/<model>.toml`.\n\nNodes are keyed by their id, which contains no `.`; every node but a root or a controller\nnames its upstream node in `parent`.",
   "type": "object",
   "properties": {
     "model": {
