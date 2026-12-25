@@ -5,6 +5,7 @@ use mblint_core::device::Device;
 use mblint_core::evaluate::{PassOutcome, evaluate};
 use mblint_core::physical::{self, check_physical};
 use mblint_core::protocol::Protocol;
+use mblint_core::report::{Severity, Status, report};
 use mblint_core::rig::{LoadedRig, Rig};
 use mblint_core::tunnels::{Diagnostic, resolve_tunnels};
 
@@ -212,4 +213,12 @@ fn pass_3_warning_lets_pass_4_run() {
 
     assert!(matches!(evaluation.throughput, PassOutcome::Ran(_)));
     assert!(matches!(evaluation.iommu, PassOutcome::Ran(_)));
+}
+
+#[test]
+fn pass_3_error_makes_the_report_an_error() {
+    let report = report(&evaluate(&loaded_rig(&[("PORT_TYPEC_3", MONITOR_4_LANES)])));
+
+    assert_eq!(report.status, Status::Error);
+    assert_eq!(report.diagnostics[0].severity, Severity::Error);
 }
