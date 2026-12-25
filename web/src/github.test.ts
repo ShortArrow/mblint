@@ -24,6 +24,13 @@ describe("parseAddress", () => {
     expect(parseAddress("http://github.com/acme/rigs")).toBeNull();
     expect(parseAddress("https://github.com/acme/../rigs")).toBeNull();
   });
+
+  it("refuses an address with a segment that is . or ..", () => {
+    expect(parseAddress("https://github.com/acme/..")).toBeNull();
+    expect(parseAddress("https://github.com/./rigs")).toBeNull();
+    expect(parseAddress("https://github.com/acme/rigs/tree/..")).toBeNull();
+    expect(parseAddress("https://github.com/acme/rigs/tree/main/data/../..")).toBeNull();
+  });
 });
 
 describe("rootOf", () => {

@@ -29,6 +29,12 @@ describe("bracket", () => {
     expect(bracket(layout).roots.map((tree) => tree.id)).toEqual(["root_a", "root_b"]);
   });
 
+  it("leaves a controller out from under its parent too", () => {
+    const { roots } = bracket({ ...layout, usb: { kind: "controller", parent: "root_b" } });
+
+    expect(roots.find((tree) => tree.id === "root_b")!.children).toEqual([]);
+  });
+
   it("orders roots by generation, then by lanes supplied, highest first, then by id", () => {
     const roots: Record<string, LayoutNode> = {
       root_a: { kind: "root", parent: null, generation: 4, supplied: 24, demanded: 0 },
