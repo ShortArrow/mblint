@@ -77,7 +77,7 @@ fn board_with_a_lint_error_reports_its_code() {
     let json = serde_json::to_value(&report).unwrap();
 
     assert_eq!(json["status"], "error");
-    assert!(json["diagnostics"][0]["code"].is_string());
+    assert_eq!(json["diagnostics"][0]["code"], "UNKNOWN_PARENT");
 }
 
 #[test]
