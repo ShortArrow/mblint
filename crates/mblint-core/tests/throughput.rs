@@ -305,6 +305,41 @@ max_electrical_lanes = 4
 }
 
 #[test]
+fn card_with_fewer_lanes_than_its_slot_runs_at_its_own_lanes() {
+    let x4_card = CARD_GEN4_X16.replace("lanes = 16", "lanes = 4");
+
+    let result = throughput(&[("PCI_E1", &x4_card)]);
+
+    assert_eq!(
+        result.links.get("PCI_E1"),
+        Some(&Link {
+            generation: 4,
+            lanes: 4,
+            gbps: gen4_lane() * 4.0,
+        })
+    );
+    assert!(result.diagnostics.is_empty());
+}
+
+#[test]
+fn generations_1_and_2_lose_a_fifth_of_their_transfers_to_line_encoding() {
+    for (generation, gbps) in [(1, 8.0), (2, 16.0)] {
+        let ssd = SSD_GEN5_X4.replace("generation = 5", &format!("generation = {generation}"));
+
+        let result = throughput(&[("M2_1", &ssd)]);
+
+        assert_eq!(
+            result.links.get("M2_1"),
+            Some(&Link {
+                generation,
+                lanes: 4,
+                gbps,
+            })
+        );
+    }
+}
+
+#[test]
 fn socket_without_a_lane_count_is_unrated() {
     let result = throughput(&[("M2_2", SSD_GEN5_X4)]);
 
@@ -364,6 +399,44 @@ fn adapter_without_a_tunnelling_limit_caps_nothing() {
     ]);
 
     assert!(resolve_tunnels(&board(), &devices).caps.is_empty());
+}
+
+#[test]
+fn path_inside_two_adapters_is_capped_at_the_smaller_of_their_limits() {
+    let outer = EGPU_BOX.replace("max_tunneling_gbps = 31.5", "max_tunneling_gbps = 40.0");
+    let inner = EGPU_BOX.replace("max_tunneling_gbps = 31.5", "max_tunneling_gbps = 20.0");
+    let devices = installed(&[
+        ("PORT_TYPEC_1", &outer),
+        ("PORT_TYPEC_1.EGPU_SLOT", &inner),
+        ("PORT_TYPEC_1.EGPU_SLOT.EGPU_SLOT", CARD_GEN4_X16),
+    ]);
+
+    assert_eq!(
+        resolve_tunnels(&board(), &devices).caps,
+        BTreeMap::from([
+            ("PORT_TYPEC_1.EGPU_SLOT".to_string(), 40.0),
+            ("PORT_TYPEC_1.EGPU_SLOT.EGPU_SLOT".to_string(), 20.0),
+        ])
+    );
+}
+
+#[test]
+fn tunnel_limit_above_the_link_s_rate_leaves_the_rate() {
+    let x1_card = CARD_GEN4_X16.replace("lanes = 16", "lanes = 1");
+
+    let result = throughput(&[
+        ("PORT_TYPEC_1", EGPU_BOX),
+        ("PORT_TYPEC_1.EGPU_SLOT", &x1_card),
+    ]);
+
+    assert_eq!(
+        result.links.get("PORT_TYPEC_1.EGPU_SLOT"),
+        Some(&Link {
+            generation: 3,
+            lanes: 1,
+            gbps: gen3_lane(),
+        })
+    );
 }
 
 #[test]

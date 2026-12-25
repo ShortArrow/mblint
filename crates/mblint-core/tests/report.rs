@@ -1,8 +1,10 @@
 //! An evaluation turns into the report that `docs/spec/cli.md` specifies.
 
+use std::collections::BTreeMap;
+
 use mblint_core::board::Board;
 use mblint_core::evaluate::evaluate;
-use mblint_core::lint::{Occupant, lint};
+use mblint_core::lint::{Diagnostic, Occupant, lint};
 use mblint_core::protocol::Protocol;
 use mblint_core::report::{Status, lint_report, report};
 use mblint_core::rig::load_rig;
@@ -231,6 +233,36 @@ key = "M"
     assert_eq!(
         report["diagnostics"][0]["occupancy"],
         json!({ "M2_1": "sata" })
+    );
+}
+
+#[test]
+fn lint_message_puts_an_occupancy_in_words() {
+    let diagnostics = [
+        Diagnostic::NoMatchingMode {
+            mux: "mux_m2".into(),
+            occupancy: BTreeMap::from([
+                ("M2_1".to_string(), Occupant::Running(Protocol::Sata)),
+                ("PCIE2".to_string(), Occupant::Empty),
+            ]),
+        },
+        Diagnostic::LaneOvercommit {
+            root: "root_cpu".into(),
+            supplied: 4,
+            demanded: 8,
+            occupancy: BTreeMap::new(),
+        },
+    ];
+
+    let report = serde_json::to_value(lint_report(&diagnostics)).expect("report must serialize");
+
+    assert_eq!(
+        report["diagnostics"][0]["message"],
+        "No mode of mux_m2 holds when M2_1 runs sata and PCIE2 is empty."
+    );
+    assert_eq!(
+        report["diagnostics"][1]["message"],
+        "root_cpu supplies 4 lanes but 8 are demanded when every socket is empty."
     );
 }
 

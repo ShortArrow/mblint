@@ -153,6 +153,33 @@ parent = "unknown"
 }
 
 #[test]
+fn only_a_usb_port_may_name_unknown_and_only_unknown_may_go_unfound() {
+    let board = board(
+        &(slot("PCIE1", "unknown")
+            + r#"
+[nodes.C1]
+type = "socket"
+category = "usb_c"
+parent = "root_usb"
+"#),
+    );
+
+    assert_eq!(
+        lint(&board),
+        vec![
+            Diagnostic::UnknownParent {
+                node: "C1".into(),
+                parent: "root_usb".into()
+            },
+            Diagnostic::UnknownParent {
+                node: "PCIE1".into(),
+                parent: "unknown".into()
+            },
+        ]
+    );
+}
+
+#[test]
 fn parent_that_supplies_no_lanes_is_invalid() {
     let board = board(
         &(slot("PCIE1", "root_cpu")
@@ -384,6 +411,66 @@ fn root_overcommitted_under_some_occupancy_reports_the_greatest_demand() {
                 ("PCIE1", Occupant::Running(Protocol::Pcie)),
                 ("PCIE2", Occupant::Running(Protocol::Pcie)),
             ]),
+        }]
+    );
+}
+
+#[test]
+fn overcommit_keeps_the_greatest_demand_when_a_later_occupancy_demands_less() {
+    let board = board(
+        &(mux(
+            "mux_a",
+            &[
+                (
+                    r#"{ socket = "PCIE1", protocol = "sata" }"#,
+                    "allocate = { PCIE1 = 32 }",
+                ),
+                (r#"{ socket = "PCIE1", is = "empty" }"#, ""),
+                (
+                    r#"{ socket = "PCIE1", is = "occupied" }"#,
+                    "allocate = { PCIE1 = 24 }",
+                ),
+            ],
+        ) + &slot("PCIE1", "mux_a")),
+    );
+
+    assert_eq!(
+        lint(&board),
+        vec![Diagnostic::LaneOvercommit {
+            root: "root_cpu".into(),
+            supplied: 16,
+            demanded: 32,
+            occupancy: occupancy(&[("PCIE1", Occupant::Running(Protocol::Sata))]),
+        }]
+    );
+}
+
+#[test]
+fn overcommit_keeps_the_first_of_two_occupancies_that_demand_the_most() {
+    let board = board(
+        &(mux(
+            "mux_a",
+            &[
+                (
+                    r#"{ socket = "PCIE1", protocol = "sata" }"#,
+                    "allocate = { PCIE1 = 32 }",
+                ),
+                (r#"{ socket = "PCIE1", is = "empty" }"#, ""),
+                (
+                    r#"{ socket = "PCIE1", is = "occupied" }"#,
+                    "allocate = { PCIE1 = 32 }",
+                ),
+            ],
+        ) + &slot("PCIE1", "mux_a")),
+    );
+
+    assert_eq!(
+        lint(&board),
+        vec![Diagnostic::LaneOvercommit {
+            root: "root_cpu".into(),
+            supplied: 16,
+            demanded: 32,
+            occupancy: occupancy(&[("PCIE1", Occupant::Running(Protocol::Sata))]),
         }]
     );
 }
