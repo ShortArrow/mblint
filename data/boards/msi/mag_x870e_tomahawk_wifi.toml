@@ -28,7 +28,7 @@ generation = 4
 
 # --- 2. Muxes ---
 
-# p.20: "Both run at PCIe 5.0 x2 when a device is installed in the M2_2 slot."
+# p.20, of M2_2 and the ASM4242: "Both run at PCIe 5.0 x2 when a device is installed in the M2_2 slot."
 [nodes.mux_m2_2_usb4]
 type = "mux"
 subtype = "bifurcation"
