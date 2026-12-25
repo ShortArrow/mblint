@@ -83,11 +83,13 @@ describe("bars of more than 64 lanes", () => {
   });
 });
 
-describe("scaleFor", () => {
+describe("linkGbps", () => {
   it("rates a link as its lanes at the rate of a lane of its generation", () => {
     expect(linkGbps({ generation: 5, lanes: 16 })).toBe(LANE_GBPS[5]! * 16);
   });
+});
 
+describe("scaleFor", () => {
   it("scales the longest length to the width", () => {
     expect(scaleFor([10, 40, 20], 200)).toBe(5);
   });
