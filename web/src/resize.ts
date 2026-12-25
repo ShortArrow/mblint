@@ -16,6 +16,7 @@ export function storedWidth(stored: string | null, fallback: number): number {
   return Number.isFinite(width) ? clampWidth(width) : fallback;
 }
 
+/** `width` rounded to whole pixels and held between `SIDEBAR_MIN` and `SIDEBAR_MAX`. */
 function clampWidth(width: number): number {
   return Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, width)));
 }

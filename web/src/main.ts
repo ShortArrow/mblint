@@ -56,16 +56,19 @@ let link: { address: Address; rig: string | null } | null = null;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The boards in the catalog, by path. */
 function boards(): [string, Extract<CatalogEntry, { kind: "board" }>][] {
   return Object.entries(entries).flatMap(([path, entry]) => (entry.kind === "board" ? [[path, entry]] : []));
 }
 
+/** The devices in the catalog, by path, ordered by name. */
 function devices(): [string, Device][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, Device][] => (entry.kind === "device" ? [[path, entry]] : []))
     .sort(([, a], [, b]) => a.name.localeCompare(b.name));
 }
 
+/** The rigs in the catalog, by path, ordered by name. */
 function rigs(): [string, RigEntry][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, RigEntry][] => (entry.kind === "rig" ? [[path, entry]] : []))
@@ -78,6 +81,7 @@ function isApplied(path: string, entry: RigEntry): boolean {
   return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
 }
 
+/** Shows the status, the findings and the links of `report`, or clears them when it is null. */
 function renderReport(report: Report | null): void {
   const status = $("status");
   status.className = `status ${report?.status ?? ""}`;
@@ -86,6 +90,7 @@ function renderReport(report: Report | null): void {
   $("links").innerHTML = linksHtml(report);
 }
 
+/** Rebuilds the catalog from the files and redraws the lists, the bracket, the report and the notices. */
 function render(): void {
   entries = catalog(files);
   if (board !== null && entries[board]?.kind !== "board") board = null;
@@ -151,6 +156,7 @@ function render(): void {
   $("notices").innerHTML = noticesHtml(notices);
 }
 
+/** Puts the part at `part` into `socket`, keeping the rig file in step, and redraws. */
 function install(socket: string, part: string): void {
   settleEdit();
   bindings = { ...bindings, [socket]: part };
@@ -189,6 +195,7 @@ function settleEdit(): void {
   takeEdit();
 }
 
+/** Loads the files in `fileList`, refusing each whose name is not a plain file name, and shows the change. */
 async function load(fileList: FileList | File[]): Promise<void> {
   const chosen = [...fileList];
   const refused = chosen.filter((file) => !isLoadableName(file.name));
@@ -257,6 +264,7 @@ function applyRig(path: string, entry: RigEntry): void {
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
 }
 
+/** Starts an empty rig on the board at `path`, unless it is the board already chosen, and redraws. */
 function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();

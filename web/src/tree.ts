@@ -42,6 +42,7 @@ export function bracket(layout: Record<string, LayoutNode>): { roots: TreeNode[]
   return { roots: roots.map(grow), unknown: order(unknown).map(grow) };
 }
 
+/** The slot index of `node` when it is a numbered socket, or infinity so that it sorts after the numbered ones. */
 function slotIndex(node: LayoutNode): number {
   return node.kind === "socket" && node.slot_index !== null ? node.slot_index : Number.POSITIVE_INFINITY;
 }
