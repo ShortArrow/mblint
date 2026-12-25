@@ -44,3 +44,28 @@ export function applyTheme(choice: ThemeChoice): void {
 export function prefersDark(): boolean {
   return matchMedia("(prefers-color-scheme: dark)").matches;
 }
+
+/**
+ * Applies `choice`, uncovering the new theme in a circle growing from the centre of `origin`
+ * where the browser can draw it and the user has not asked for less motion.
+ */
+export function switchTheme(choice: ThemeChoice, origin: HTMLElement): void {
+  const apply = () => applyTheme(choice);
+  const next = resolveTheme(choice === "system" ? null : choice, prefersDark());
+  const start = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } })
+    .startViewTransition;
+  if (!start || next === document.documentElement.dataset.theme || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    apply();
+    return;
+  }
+  const rect = origin.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = coverRadius(x, y, innerWidth, innerHeight);
+  start.call(document, apply).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 400, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+    );
+  });
+}
