@@ -42,7 +42,10 @@ describe("handle", () => {
   it("answers 503 when the marketplace is busy", async () => {
     const env = envOf(null);
     env.LISTING.get = async () => Promise.reject(new Error("limit"));
-    expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), env, NOW, github)).status).toBe(503);
+    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), env, NOW, github);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(await response.text()).toContain("The marketplace is busy; try again later.");
   });
 
   it("answers its privacy page at /privacy without asking GitHub or the store", async () => {
