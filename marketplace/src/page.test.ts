@@ -42,6 +42,7 @@ describe("renderPage", () => {
 
   it("says how old the answer is when it is an hour old or older", () => {
     expect(pageOf(["acme/rigs"], "", 3 * HOUR).body.textContent).toContain("3 hours ago");
+    expect(pageOf(["acme/rigs"], "", HOUR).body.textContent).toContain("GitHub 1 hour ago");
     expect(pageOf(["acme/rigs"], "", HOUR - 1).body.textContent).not.toContain("ago");
   });
 
@@ -81,11 +82,11 @@ describe("renderPage", () => {
   });
 
   it("says the marketplace is busy and to try again later", () => {
-    expect(renderPage({ kind: "busy" }, [], "", NOW)).toContain("busy");
+    expect(renderPage({ kind: "busy" }, [], "", NOW)).toContain("The marketplace is busy; try again later.");
   });
 
   it("says GitHub cannot be reached and to try again later", () => {
-    expect(renderPage({ kind: "unreachable" }, [], "", NOW)).toContain("GitHub cannot be reached");
+    expect(renderPage({ kind: "unreachable" }, [], "", NOW)).toContain("GitHub cannot be reached; try again later.");
   });
 });
 

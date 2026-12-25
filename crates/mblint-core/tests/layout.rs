@@ -101,6 +101,22 @@ thickness_slots = 1
 length_mm = 163
 "#;
 
+const SATA_SSD: &str = r#"
+schema_version = "2.0.0"
+id = "sata_ssd"
+name = "Test SATA SSD"
+type = "m2_module"
+
+[interface]
+protocol = "sata"
+generation = 3
+lanes = 1
+
+[physical]
+keys = ["B", "M"]
+form_factor = "2280"
+"#;
+
 /// The layout of a rig on `BOARD` with `bindings`, as JSON.
 fn layout_of(bindings: &str) -> Value {
     let rig = format!(
@@ -110,6 +126,7 @@ fn layout_of(bindings: &str) -> Value {
         ("rigs/r.toml", rig),
         ("boards/b.toml", BOARD.to_string()),
         ("devices/card.toml", CARD.to_string()),
+        ("devices/sata.toml", SATA_SSD.to_string()),
     ]);
     let loaded = load_rig("rigs/r.toml", |path| {
         files.get(path).cloned().ok_or_else(|| "absent".to_string())
@@ -205,4 +222,12 @@ fn rig_with_a_physical_error_is_still_laid_out() {
 
     assert_eq!(layout["M2_SHARED"]["device"], "devices/card.toml");
     assert_eq!(layout["root_cpu"]["demanded"], 24);
+}
+
+#[test]
+fn device_that_does_not_run_pcie_needs_nothing() {
+    let layout = layout_of("M2_SHARED = \"devices/sata.toml\"\n");
+
+    assert_eq!(layout["M2_SHARED"]["device"], "devices/sata.toml");
+    assert_eq!(layout["M2_SHARED"]["needs"], Value::Null);
 }

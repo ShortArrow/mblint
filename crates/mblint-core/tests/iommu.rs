@@ -129,7 +129,7 @@ fn group_with_no_occupied_socket_is_not_reported() {
 
 #[test]
 fn device_inside_an_adapter_belongs_to_no_board_group() {
-    assert!(shared(&["PCI_E4.SLOT"]).is_empty());
+    assert!(shared(&["PCI_E2.SLOT"]).is_empty());
 }
 
 #[test]
