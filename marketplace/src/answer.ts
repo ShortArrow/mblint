@@ -14,8 +14,9 @@ export type Answer = { kind: "answer"; at: number; found: Found[] } | { kind: "b
 
 /**
  * The answer to serve at `now`: the one kept in `store` while it is younger than an hour, otherwise
- * GitHub's from `search`, kept for the next visitor; the kept one when GitHub cannot be reached; and
- * busy, without asking GitHub, when `store` cannot be read.
+ * GitHub's from `search`, kept for the next visitor when `store` takes it; when GitHub cannot be
+ * reached, the kept one, or unreachable when none is kept; and busy, without asking GitHub, when
+ * `store` cannot be read.
  */
 export async function currentAnswer(now: number, store: Store, search: () => Promise<Found[]>): Promise<Answer> {
   let kept: Kept | null;

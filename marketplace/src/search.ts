@@ -6,7 +6,8 @@ const MAX_PAGES = 10;
 
 /**
  * The public repositories carrying the topic `mblint-rig`, asked of GitHub's search API with
- * `token` through `fetch`, page after page until one is not full; fails when GitHub refuses.
+ * `token` through `fetch`, page after page until one is not full or GitHub serves no more pages;
+ * fails when GitHub refuses.
  */
 export async function searchTopic(token: string, fetch: (request: Request) => Promise<Response>): Promise<Found[]> {
   const found: Found[] = [];
