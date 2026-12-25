@@ -127,6 +127,26 @@ fn card_ending_above_the_next_device_does_not_obstruct_it() {
 }
 
 #[test]
+fn two_slot_card_obstructs_a_device_in_the_slot_right_after_it() {
+    let devices = installed(vec![("PCI_E3", card("x4", 2)), ("PCI_E4", card("x4", 1))]);
+
+    assert_eq!(
+        check_physical(&board(), &devices),
+        vec![Diagnostic::Obstructed {
+            socket: "PCI_E4".into(),
+            by: "PCI_E3".into(),
+        }]
+    );
+}
+
+#[test]
+fn card_covering_an_empty_slot_reports_nothing() {
+    let devices = installed(vec![("PCI_E1", card("x16", 4))]);
+
+    assert!(check_physical(&board(), &devices).is_empty());
+}
+
+#[test]
 fn x16_card_does_not_fit_a_closed_x4_slot() {
     let devices = installed(vec![("PCI_E3", card("x16", 1))]);
 
