@@ -73,11 +73,13 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 cargo test -p mblint-core --features ts export_bindings && test -z "$(git status --porcelain web/src/report)"
+cargo test -p mblint-core --features schemars export_schemas && test -z "$(git status --porcelain web/src/report)"
 for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root data "${board#data/}"; done
 (cd web && npm ci && npm run build:wasm && npm test && npm run test:e2e && npm run build-storybook && npm run test:stories && npm run build)
+(cd marketplace && npm ci && npm test && npm run test:look && npx wrangler deploy --dry-run)
 ```
 
-最後の行には、`wasm32-unknown-unknown` ターゲット（`rustup target add wasm32-unknown-unknown`）、`Cargo.lock` にある版の `wasm-bindgen` コマンドライン（`cargo install wasm-bindgen-cli --version <版>`）、Node.js 26 が必要です。`npm run test:e2e` は、ブラウザのレイアウトが要るテストを Chromium で実行します。Chromium は `npx playwright install chromium` で一度だけダウンロードします。`npm run test:stories` は、`npm run build-storybook` でビルドした Storybook の story をすべて開き、何も描かない story や例外を投げる story があれば失敗します。
+`web` の行には、`wasm32-unknown-unknown` ターゲット（`rustup target add wasm32-unknown-unknown`）、`Cargo.lock` にある版の `wasm-bindgen` コマンドライン（`cargo install wasm-bindgen-cli --version <版>`）、Node.js 26 が必要です。`npm run test:e2e` と、`marketplace` の `npm run test:look` は、ブラウザのレイアウトが要るテストを Chromium で実行します。Chromium は `npx playwright install chromium` で一度だけダウンロードします。`npm run test:stories` は、`npm run build-storybook` でビルドした Storybook の story をすべて開き、何も描かない story や例外を投げる story があれば失敗します。
 
 `npm run storybook` は、Storybook を <http://localhost:6006> で開きます。トーナメント表のカードと枝とそのバー、レポート、インジケーターとトースト、エディタの色分けと補完と印、ヘッダーとサイドバーを、ページが描くのと同じコードで一つずつ描きます。トーナメント表とレポートの story は `web/src/view.ts` を通してデータから描き、ヘッダーとサイドバーの story は `web/index.html` のマークアップを使います。どの story も、ツールバーでテーマを選ぶまではシステムのライトかダークのテーマで描きます。
 
@@ -93,6 +95,7 @@ for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root
 | `data/` | 基準ボードを収めるデータルート |
 | `docs/` | 要求仕様、仕様書、ADR、未決事項 |
 | `docs/examples` | mblint を試すための、製品ではない例のファイル |
+| `marketplace/` | マーケットプレイスのページ。TypeScript で書く。Cloudflare Workers の設定も置く |
 | `scripts/` | マーケットプレイスのプライバシーのページが拠る Cloudflare の設定を、読み取りだけで出力するスクリプト。API token を持つ人が実行する |
 | `web/` | Web シミュレーターのページ。TypeScript で書く。Cloudflare Workers の設定も置く |
 | `web/src/report` | コアから生成した、TypeScript 向けのレポートの型 |
