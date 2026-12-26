@@ -28,6 +28,18 @@ describe("searchTopic", () => {
     expect(github.requests[0]!.headers.get("user-agent")).toBeTruthy();
   });
 
+  it("asks for a hundred repositories a page, in GitHub's JSON", async () => {
+    const github = fetchOf([[repository(1)]]);
+    await searchTopic("t", github.fetch);
+    expect(new URL(github.requests[0]!.url).searchParams.get("per_page")).toBe("100");
+    expect(github.requests[0]!.headers.get("accept")).toBe("application/vnd.github+json");
+  });
+
+  it("keeps a repository's description", async () => {
+    const described = { ...repository(1), description: "Home lab" };
+    expect((await searchTopic("t", fetchOf([[described]]).fetch))[0]!.description).toBe("Home lab");
+  });
+
   it("keeps only the fields the listing reads", async () => {
     expect(await searchTopic("t", fetchOf([[repository(1)]]).fetch)).toEqual([
       { full_name: "o/r1", description: null, stargazers_count: 1, pushed_at: "", html_url: "" },

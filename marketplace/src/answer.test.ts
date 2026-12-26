@@ -25,6 +25,12 @@ function searchOf(found: Found[] | Error) {
   };
 }
 
+describe("HOUR", () => {
+  it("is an hour in milliseconds", () => {
+    expect(HOUR).toBe(3_600_000);
+  });
+});
+
 describe("currentAnswer", () => {
   it("serves the kept answer without asking GitHub while it is younger than an hour", async () => {
     const store = storeOf({ at: NOW - HOUR + 1, found: OLD });

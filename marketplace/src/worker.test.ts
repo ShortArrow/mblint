@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { type Env, handle } from "./worker";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOUR } from "./answer";
+import worker, { type Env, handle } from "./worker";
 
 const NOW = Date.UTC(2026, 10, 13, 12);
 
@@ -32,6 +33,15 @@ describe("handle", () => {
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(await response.text()).toContain("acme/rigs");
     expect(env.put.map(([key]) => key)).toEqual(["answer"]);
+  });
+
+  it("asks GitHub signed in with the environment's token", async () => {
+    const asked: Request[] = [];
+    await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, async (request) => {
+      asked.push(request);
+      return github();
+    });
+    expect(asked[0]!.headers.get("authorization")).toBe("Bearer secret");
   });
 
   it("narrows the list by the text in the address's q", async () => {
@@ -68,7 +78,35 @@ describe("handle", () => {
     expect(env.put).toEqual([]);
   });
 
+  it("answers 503 when GitHub cannot be reached and nothing is kept", async () => {
+    const refusing = async () => new Response("", { status: 500 });
+    expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, refusing)).status).toBe(503);
+  });
+
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
+  });
+});
+
+describe("the worker", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("answers at the present time, asking GitHub through the global fetch", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const asked: Request[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      asked.push(request);
+      return github();
+    });
+    const env = envOf(JSON.stringify({ at: NOW - 2 * HOUR, found: [] }));
+
+    await worker.fetch(new Request("https://marketplace.mblint.shortarrow.jp/"), env);
+
+    expect(asked).toHaveLength(1);
+    expect(env.put.map(([, kept]) => JSON.parse(kept).at)).toEqual([NOW]);
   });
 });

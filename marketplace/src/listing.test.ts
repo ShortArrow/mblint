@@ -36,6 +36,10 @@ describe("listRepositories", () => {
     expect(listed.map((entry) => entry.name)).toEqual(["acme/rigs"]);
   });
 
+  it("leaves out a repository whose name on GitHub has capitals the excluded list writes small", () => {
+    expect(listRepositories([found("Spam/Rigs", 9)], ["spam/rigs"])).toEqual([]);
+  });
+
   it("shows a repository without a description with an empty one", () => {
     expect(listRepositories([found("acme/rigs", 0)], [])[0]!.description).toBe("");
   });
@@ -53,6 +57,10 @@ describe("narrow", () => {
 
   it("keeps the repositories whose description contains the text, ignoring case", () => {
     expect(narrow(listed, "lab").map((entry) => entry.name)).toEqual(["acme/rigs"]);
+  });
+
+  it("does not match text that runs from the end of a name into its description", () => {
+    expect(narrow(listRepositories([found("acme/rigs", 1, "Home")], []), "rigsHome")).toEqual([]);
   });
 
   it("keeps every repository for empty text", () => {
