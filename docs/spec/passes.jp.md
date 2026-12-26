@@ -47,7 +47,7 @@ Pass 1 の診断はすべてエラーです。
 
 Pass 2 の診断はすべてエラーです。
 
-### 占有状態
+### 装着状態
 
 Pass 2 が見るのは、ボードのソケットに割り当てたデバイスです。カードと M.2 モジュールは `[interface]` のプロトコルで、アダプタは上流側のプロトコルで、表示機器は `displayport` で動作するものとします。アダプタの中のデバイスは、ボードのレーンを消費しません。
 
@@ -109,7 +109,7 @@ Pass 4 は、`[interface]` のプロトコルが `pcie` のデバイスについ
 | レーン数 | デバイスの `lanes` とソケットのレーン数の小さい方 |
 | レート | その世代の 1 レーンあたりのデータレート × レーン数。トンネル上限があれば上限まで下げる |
 
-ボードのソケットの世代は、自分の `generation` と、`parent` をたどって行き着くルートの世代の小さい方です。`generation` が無ければルートの世代です。レーン数は Mux が割り当てたレーン数で、割り当てが無ければ `max_lanes`（`m2_slot`）または `max_electrical_lanes`（`pcie_slot`）です。アダプタの `pcie_slot` は、自分の `generation` と `max_electrical_lanes` を持ちます。
+ボードのソケットの世代は、自分の `generation` と、`parent` を辿って行き着くルートの世代の小さい方です。`generation` が無ければルートの世代です。レーン数は Mux が割り当てたレーン数で、割り当てが無ければ `max_lanes`（`m2_slot`）または `max_electrical_lanes`（`pcie_slot`）です。アダプタの `pcie_slot` は、自分の `generation` と `max_electrical_lanes` を持ちます。
 
 | 世代 | 1 レーンあたりのデータレート（Gbps） |
 | --- | --- |

@@ -4,35 +4,35 @@
 
 ## 1. エグゼクティブサマリー
 
-`mblint`（プロジェクト表示名: `mb-lint`）は、PC 自作・ワークステーション・ハイパーバイザー（VFIO / PCI パススルー）構築における次の事項を決定論的に検証・モデル化するオープンソースの仕様検証ツールキットである。
+`mblint`（プロジェクト表示名: `mb-lint`）は、PC 自作・ワークステーション・ハイパーバイザー（VFIO / PCI パススルー）構築における次の事項を決定論的に検証・モデル化するオープンソースの仕様検証ツールである。
 
 - 物理スロットの干渉
-- 内部バスの配線・分岐（PCIe Bifurcation / M.2 排他）
-- プロトコル変換・トンネリング（USB4 / TB4 eGPU、USB-SATA / NVMe ブリッジ、DP Alt Mode）
+- 内部バスの配線とレーンの分割（PCIe bifurcation / M.2 排他）
+- プロトコル変換・トンネリング（USB4 / TB4 eGPU、USB-to-SATA / NVMe ブリッジ、DP Alt Mode）
 - IOMMU グループの分離境界
 
 端子ごとに個別のルールを書くのではなく、基板上のハードウェアを「リソース供給源（Root Provider）」「マルチプレクサ / スイッチ（Mux / Switch）」「プロトコル変換ブリッジ（Bridge）」「物理ソケット（Socket）」から成る単一の有向グラフとしてモデル化する。
 
-ハードウェアのデータは宣言的な TOML として GitOps で管理する。純粋なグラフ探索・制約解決のロジックは共有コアライブラリ `mblint-core` に切り出す。この一つのコアから、人間向けの完全静的 Web 配線シミュレーターと、LLM エージェント向けの高速な CLI / MCP エンドポイントを、二重保守なしで提供する。
+ハードウェアのデータは宣言的な TOML として GitOps で管理する。純粋なグラフ探索・制約解決のロジックは、共有コアライブラリ `mblint-core` に実装されている。この一つのコアから、人間向けの完全静的 Web 配線シミュレーターと、LLM エージェント向けの高速な CLI / MCP エンドポイントを、二重保守なしで提供する。
 
 ---
 
 ## 2. 解決する課題
 
-1. **「端子」と「電気信号」の多重化**
-   * **M.2 の多重人格性**: 同じスロットでも、挿すカード（PCIe NVMe / SATA SSD / OCuLink eGPU / Wi-Fi + BT）によって、消費するバス（PCIe / SATA / USB）や無効化されるもの（SATA ポートなど）が変わる。
+1. **一つの端子で複数の電気信号を多重化する**
+   * **装着するカードによって機能が変わる M.2 スロット**: 同じスロットでも、挿すカード（PCIe NVMe / SATA SSD / OCuLink eGPU / Wi-Fi + BT）によって、消費するバス（PCIe / SATA / USB）や無効化されるもの（SATA ポートなど）が変わる。
    * **USB4 / TB4 トンネリング**: 40 Gbps の Type-C パイプの中で、DisplayPort 映像（優先確保）と PCIe トンネリング（eGPU / NVMe）が帯域を奪い合う。
    * **Type-C DP Alt Mode**: 4K / 60 Hz の非圧縮映像を出力すると、同じポートやその先のハブを経由する USB 通信が USB 2.0（480 Mbps）に強制的に落ちる。
-2. **仮想化・PCI パススルー（IOMMU / VFIO）での道連れ**
+2. **仮想化・PCI パススルー（IOMMU / VFIO）で一緒にパススルーする必要があるデバイス**
    * 特定の USB コントローラやキャプチャカードだけを仮想マシンにパススルーしたいのに、PCH 配下の PCIe スイッチや SATA コントローラと同じ IOMMU グループに束ねられていて、単体で分離できない。
-3. **物理・電気・論理の層が食い違い、組み立て後に発覚する**
+3. **物理・電気・論理の各層の食い違いが、組み立てて初めて分かる**
    * 3 スロット厚の GPU が隣のスロットを塞ぐ、クローズドエンドの x4 スロットに x16 カードが入らない、x8 動作で GPU やキャプチャカードの帯域が半分になる、など。
 4. **機械可読なトポロジーデータが無い**
-   * メーカーのカタログや Web サイトにはグラフ構造が無く、AI やスクリプトが構成を決定論的に検証できない。
+   * メーカーのカタログや Web サイトにはグラフ構造が無く、AI エージェントやスクリプトが構成を決定論的に検証できない。
 
 ---
 
-## 3. システムアーキテクチャとグラフ統一モデル
+## 3. システムアーキテクチャと統一グラフモデル
 
 ハードウェア全体を、プロトコルを問わず次のノード種別から成る有向グラフとして抽象化する。
 
@@ -101,7 +101,7 @@ source_page = 32
 standard = "ATX"
 total_slot_indices = 7
 
-# --- 1. ルートリソース (Root Providers) ---
+# --- 1. リソース供給源 (Root Providers) ---
 [nodes.root_cpu_peg]
 type = "root"
 domain = "CPU"
@@ -273,7 +273,7 @@ type = "display"
 resolution = "3840x2160"
 refresh_rate = 60
 dsc_supported = false
-required_dp_lanes = 4      # 4 レーンすべてを映像に要求
+required_dp_lanes = 4      # 映像出力に 4 レーンすべてが必要
 bandwidth_requirement_gbps = 12.54
 ```
 
@@ -320,7 +320,7 @@ form_factor = "2280"
 
 ### 4.3 構成インスタンス (`rigs/<name>.toml`)
 
-アダプタの配下にさらにデバイスを挿す**ネストバインディング**に対応する。
+rig は、アダプタのソケットにデバイスを装着する**ネストバインディング**に対応する。
 
 ```toml
 schema_version = "2.0.0"
@@ -335,7 +335,7 @@ M2_2   = "devices/ssds/crucial_t700.toml"
 # Type-C ポートに eGPU ボックスを接続
 PORT_TYPEC_1 = "devices/peripherals/razer_core_x.toml"
 
-# eGPU ボックスの内部スロットにセカンダリ GPU を挿す（ネスト接続）
+# eGPU ボックスの内部スロットにセカンダリ GPU を挿す（ネストバインディング）
 "PORT_TYPEC_1.EGPU_SLOT" = "devices/cards/rtx_3060.toml"
 ```
 
@@ -356,8 +356,8 @@ PORT_TYPEC_1 = "devices/peripherals/razer_core_x.toml"
               ▼
   【Pass 2: 電気的な排他と Mux の解決】
   ・排他ルールの適用（例: M2_2 に PCIe SSD を挿したので SATA_5/6 ノードを無効化）
-  ・Bifurcation の適用（PCI_E2 の占有を検知 -> PCI_E1 を x16 から x8 に分割）
-  ・ルートプロバイダごとの総レーン数・HSIO 容量の収支
+  ・Bifurcation の適用（PCI_E2 の占有を検知 -> PCI_E1 のレーン数が x16 から x8 に減る）
+  ・リソース供給源ごとのレーン収支（HSIO 容量を含む）
               │ (合格なら次へ)
               ▼
   【Pass 3: トンネリングとプロトコルブリッジ】
@@ -365,13 +365,13 @@ PORT_TYPEC_1 = "devices/peripherals/razer_core_x.toml"
     - モニターが 4 レーンを消費 -> USB データ通信を USB 2.0 (480 Mbps) に強制フォールバック
   ・USB4 / TB4 トンネリングの帯域:
     - 40 Gbps パイプから DP 映像の帯域を優先して差し引き -> 残りを PCIe トンネリング（eGPU）に割り当て
-  ・同じハブ配下での帯域の飽和（オーバーコミット）
+  ・同じハブ配下での帯域のオーバーコミット
               │ (合格なら次へ)
               ▼
   【Pass 4: 論理トポロジー・実効スループット・IOMMU】
   ・最終的なリンク（Gen、レーン数、プロトコル）から実効転送レート（Gbps）を算出
   ・デバイスの要求帯域に対するボトルネック警告
-  ・IOMMU グループの分離境界: VFIO パススルー時に道連れになるデバイス群
+  ・IOMMU グループの境界: VFIO で一緒にパススルーしなければならないデバイス群
               │
               ▼
 [Output: EvaluationResult (status, warnings, errors, topology graph, IOMMU groups)]
@@ -432,13 +432,13 @@ PORT_TYPEC_1 = "devices/peripherals/razer_core_x.toml"
 ### 6.2 `mblint-web`
 
 1. **完全静的ホスティング**
-   * バックエンドを持たず、Cloudflare Workers が静的アセットとして mblint.shortarrow.jp で配る。
+   * バックエンドは使用しない。Cloudflare Workers が mblint.shortarrow.jp で静的アセットを配信する。
    * `mblint-core` を Wasm としてブラウザ内で実行する。
 2. **対話型トポロジービジュアライザ**
    * 基板レイアウト（スロット、I/O パネル）と、その裏のバス配線グラフを切り替えて表示する。
    * eGPU ボックスや USB ハブなどネストした外部デバイスの接続と、それを通した帯域の変化を可視化する。
 3. **BYO (Bring Your Own) データ**
-   * 独自ボードや自作アダプタの TOML をページにドロップすると、その場で検証する。
+   * 独自のボードやアダプタの TOML ファイルをページにドロップすると、その場で検証する。
 
 ---
 
@@ -447,7 +447,7 @@ PORT_TYPEC_1 = "devices/peripherals/razer_core_x.toml"
 | 項目 | 要件 |
 | --- | --- |
 | **アーキテクチャの統一性** | PCIe、SATA、M.2、USB、TB4 をプロトコル別のコードパスで処理せず、一つのグラフ探索エンジンで扱う。 |
-| **パフォーマンス** | CLI はネスト構成の評価を IOMMU グループの計算を含めて 20 ms 以内に終える。Web の Wasm 実行結果は即時に反映する。 |
+| **パフォーマンス** | CLI は、IOMMU グループの計算を含め、ネストした rig の評価を 20 ms 以内に終える。Web の Wasm 実行結果は即時に反映する。 |
 | **移植性** | コアと CLI は Linux、macOS、Windows で単一バイナリとして動作する。 |
 | **決定論性** | 同じ TOML 入力に対して、どの OS でも Wasm でも同じ評価結果を出力する。 |
 | **GitOps 保守性** | ボード定義の追加・修正は GitHub のプルリクエストで行い、CI でレーン保存則（供給 ≥ 要求）を検証する。 |
