@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { type Env, handle } from "./worker";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOUR } from "./answer";
+import worker, { type Env, handle } from "./worker";
 
 const NOW = Date.UTC(2026, 10, 13, 12);
 
@@ -79,5 +80,28 @@ describe("handle", () => {
 
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
+  });
+});
+
+describe("the worker", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("answers at the present time, asking GitHub through the global fetch", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const asked: Request[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      asked.push(request);
+      return github();
+    });
+    const env = envOf(JSON.stringify({ at: NOW - 2 * HOUR, found: [] }));
+
+    await worker.fetch(new Request("https://marketplace.mblint.shortarrow.jp/"), env);
+
+    expect(asked).toHaveLength(1);
+    expect(env.put.map(([, kept]) => JSON.parse(kept).at)).toEqual([NOW]);
   });
 });
