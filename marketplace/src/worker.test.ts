@@ -78,6 +78,11 @@ describe("handle", () => {
     expect(env.put).toEqual([]);
   });
 
+  it("answers 503 when GitHub cannot be reached and nothing is kept", async () => {
+    const refusing = async () => new Response("", { status: 500 });
+    expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, refusing)).status).toBe(503);
+  });
+
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
   });
