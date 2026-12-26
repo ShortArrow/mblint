@@ -84,6 +84,10 @@ fn board_with_a_lint_error_reports_its_code() {
 fn catalog_lists_every_file_by_its_contents() {
     let catalog = serde_json::to_value(catalog_files(&files())).unwrap();
 
+    assert_eq!(
+        catalog.as_object().unwrap().keys().collect::<Vec<_>>(),
+        files().keys().collect::<Vec<_>>()
+    );
     assert_eq!(catalog["boards/test/board.toml"]["kind"], "board");
     assert_eq!(catalog["devices/card.toml"]["kind"], "device");
     assert_eq!(catalog["rigs/warning.toml"]["kind"], "rig");
