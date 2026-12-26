@@ -34,6 +34,21 @@ describe("handle", () => {
     expect(env.put.map(([key]) => key)).toEqual(["answer"]);
   });
 
+  it("asks GitHub signed in with the environment's token", async () => {
+    const asked: Request[] = [];
+    await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, async (request) => {
+      asked.push(request);
+      return github();
+    });
+    expect(asked[0]!.headers.get("authorization")).toBe("Bearer secret");
+  });
+
+  it("answers 404 for a path that is neither the page nor its privacy page", async () => {
+    const env = envOf(null);
+    expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/foo"), env, NOW, github)).status).toBe(404);
+    expect(env.put).toEqual([]);
+  });
+
   it("narrows the list by the text in the address's q", async () => {
     const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/?q=zeta"), envOf(null), NOW, github);
     expect(await response.text()).not.toContain("https://github.com/acme/rigs");

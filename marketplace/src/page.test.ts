@@ -61,6 +61,44 @@ describe("renderPage", () => {
     expect(page.querySelector("script")).toBeNull();
   });
 
+  it("shows a description holding markup and a reference as the characters it holds", () => {
+    const description = "<img src=x> a &lt; b";
+    const html = renderPage(
+      { kind: "answer", at: NOW, found: [{ full_name: "a/b", description, stargazers_count: 0, pushed_at: "", html_url: "https://github.com/a/b" }] },
+      [],
+      "",
+      NOW,
+    );
+    const page = new DOMParser().parseFromString(html, "text/html");
+    expect(page.querySelector("img")).toBeNull();
+    expect(page.querySelector(".repositories > li p")!.textContent).toBe(description);
+  });
+
+  it("keeps text holding a quote and markup in the field as the characters it holds", () => {
+    const text = '"><img src=x>';
+    const page = pageOf(["acme/rigs"], text);
+    expect(page.querySelector("img")).toBeNull();
+    expect(page.querySelector<HTMLInputElement>('input[name="q"]')!.value).toBe(text);
+  });
+
+  it("shows each repository's stars", () => {
+    expect(pageOf(["acme/rigs"]).querySelector(".repositories > li")!.textContent).toContain("★ 1");
+  });
+
+  it("leaves out a repository the excluded names hold", () => {
+    const found = [{ full_name: "acme/rigs", description: null, stargazers_count: 1, pushed_at: "", html_url: "https://github.com/acme/rigs" }];
+    const page = new DOMParser().parseFromString(renderPage({ kind: "answer", at: NOW, found }, ["acme/rigs"], "", NOW), "text/html");
+    expect(page.querySelectorAll(".repositories > li")).toHaveLength(0);
+  });
+
+  it("is an English page titled as the marketplace, sized to the device, narrowed by a GET", () => {
+    const page = pageOf([]);
+    expect(page.documentElement.lang).toBe("en");
+    expect(page.title).toBe("mblint marketplace");
+    expect(page.querySelector('meta[name="viewport"]')).not.toBeNull();
+    expect(page.querySelector("form")!.getAttribute("method")).toBe("get");
+  });
+
   it("links back to the simulator from its header", () => {
     expect(pageOf([]).querySelector('header a[href="https://mblint.shortarrow.jp/"]')).not.toBeNull();
   });
@@ -90,6 +128,12 @@ describe("renderPage", () => {
 });
 
 describe("renderPrivacy", () => {
+  it("is titled as the marketplace's privacy page and links back to the marketplace", () => {
+    const privacy = new DOMParser().parseFromString(renderPrivacy(), "text/html");
+    expect(privacy.title).toBe("mblint marketplace privacy");
+    expect(privacy.querySelector('a[href="/"]')).not.toBeNull();
+  });
+
   it("says, citing Cloudflare, that Web Analytics does not log the query that carries the text the list is narrowed by", () => {
     const privacy = new DOMParser().parseFromString(renderPrivacy(), "text/html");
     const faq = privacy.querySelector('a[href="https://developers.cloudflare.com/web-analytics/faq/"]')!;
