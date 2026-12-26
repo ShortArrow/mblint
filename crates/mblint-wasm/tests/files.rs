@@ -50,6 +50,16 @@ fn path_absent_from_files_fails_naming_it() {
 }
 
 #[test]
+fn path_absent_from_files_says_it_is_not_among_them() {
+    let error = check_files(&files(), "rigs/missing_device.toml").unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "devices/none.toml: not among the given files"
+    );
+}
+
+#[test]
 fn path_escaping_the_data_root_is_not_read_even_when_present() {
     let mut files = files();
     files.insert(

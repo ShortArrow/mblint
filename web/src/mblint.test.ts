@@ -31,6 +31,10 @@ describe("lint", () => {
       expect(lint(files, board).status, board).toBe("ok");
     }
   });
+
+  it("throws an Error naming a board absent from files", () => {
+    expect(() => lint({}, "boards/none.toml")).toThrow(/boards\/none\.toml/);
+  });
 });
 
 describe("check", () => {
@@ -70,6 +74,12 @@ describe("layout", () => {
 
     expect(slot?.kind).toBe("socket");
     expect(slot?.kind === "socket" && slot.device).toBe("devices/card.toml");
+  });
+
+  it("throws an Error naming a file absent from files", () => {
+    const files = readTree(join(repo, "crates/mblint/tests/data"));
+
+    expect(() => layout(files, "rigs/missing_device.toml")).toThrow(/devices\/none\.toml/);
   });
 });
 
