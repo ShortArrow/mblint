@@ -223,6 +223,14 @@ fn x870e_tomahawk_four_slot_card_in_pci_e1_covers_pci_e2() {
 fn z890_tomahawk_gen5_ssd_in_m2_1_runs_at_its_own_rate() {
     let (_, throughput) = resolve(&z890_tomahawk(), &[("M2_1", SSD_GEN5_X4)]);
 
+    assert_eq!(
+        throughput.links.get("M2_1"),
+        Some(&Link {
+            generation: 5,
+            lanes: 4,
+            gbps: lane(5) * 4.0,
+        })
+    );
     assert!(throughput.diagnostics.is_empty());
 }
 
