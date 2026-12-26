@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 /** The text in the editor. */
 async function editorText(page: Page): Promise<string> {
-  return (await page.locator("#editor .cm-content").innerText()).replaceAll(" ", " ");
+  return page.locator("#editor .cm-content").innerText();
 }
 
 /** Creates a card, then a rig on the chosen board, which opens in the editor. */

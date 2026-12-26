@@ -89,7 +89,7 @@ test("a collapsed list gives its height to the lists left open in proportion to 
   expect(grownBoards / grownParts).toBeCloseTo(boards / parts, 1);
 });
 
-test("the borders do not move on a narrow screen", async ({ page }) => {
+test("the borders are hidden on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
 
   await expect(page.locator(".splitter").first()).toBeHidden();

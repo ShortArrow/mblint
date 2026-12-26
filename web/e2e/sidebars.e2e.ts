@@ -9,7 +9,7 @@ async function gaps(page: Page): Promise<{ left: number; right: number }> {
   });
 }
 
-/** Clicks the control at the foot of the sidebar `side`, moves the pointer off it and waits for its width to settle. */
+/** Clicks the control at the foot of the sidebar `side`, moves the pointer off it and waits 400 ms for its transition. */
 async function toggle(page: Page, side: ".picker" | ".report-panel"): Promise<void> {
   await page.locator(`${side} > .foot`).click();
   await page.mouse.move(720, 450);
@@ -104,7 +104,7 @@ async function stopFrames(page: Page): Promise<Frame[]> {
   });
 }
 
-/** Rests the pointer on `side` until it has opened, then moves it off until `side` has collapsed. */
+/** Rests the pointer on `side` for 600 ms, then moves it off for another 600 ms. */
 async function peek(page: Page, side: string): Promise<void> {
   const box = (await page.locator(side).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
