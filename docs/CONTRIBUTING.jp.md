@@ -19,7 +19,7 @@ mblint はオープンソースプロジェクトです。コードコメント�
 
 mblint は [MIT](../LICENSE-MIT) と [Apache-2.0](../LICENSE-APACHE) のいずれかを選択して利用できます。
 
-明示的に別段の意思表示をしない限り、Apache-2.0 ライセンスの定義に従って mblint への取り込みを意図して提出されたあなたのコントリビューションは、追加の条項や条件なしに、上記のデュアルライセンスで提供されるものとします。
+別段の意思を明示しない限り、mblint への取り込みを意図してあなたが提出したすべてのコントリビューション（Apache-2.0 ライセンスで定義されるもの）は、追加の条項や条件なしに、上記のデュアルライセンスで提供されるものとします。
 
 ## 何をどこに書くか
 
@@ -59,7 +59,7 @@ ADR には日付を書きません。いつ採用されたか、その後どう�
 変更は Red-Green-Refactor のサイクルで進めます。
 
 1. 期待する振る舞いをテストに書き、失敗することを確かめる。
-2. テストが通る最小の変更を書く。
+2. テストが通るように、必要最小限の変更を加える。
 3. すべてのテストが通る状態のままリファクタリングする。
 
 構造の変更（rename、移動、抽出）と振る舞いの変更は、別のコミットにしてください。
@@ -77,22 +77,22 @@ for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root
 (cd web && npm ci && npm run build:wasm && npm test && npm run test:e2e && npm run build-storybook && npm run test:stories && npm run build)
 ```
 
-最後の行には、`wasm32-unknown-unknown` ターゲット（`rustup target add wasm32-unknown-unknown`）、`Cargo.lock` にある版の `wasm-bindgen` コマンドライン（`cargo install wasm-bindgen-cli --version <版>`）、Node.js 26 が必要です。`npm run test:e2e` は、ブラウザのレイアウトが要るテストを Chromium で実行します。Chromium は `npx playwright install chromium` で一度だけダウンロードします。`npm run test:stories` は、`npm run build-storybook` でビルドした Storybook の story をすべて開き、何も描かない story や例外を投げる story があれば失敗します。
+最後の行には、`wasm32-unknown-unknown` ターゲット（`rustup target add wasm32-unknown-unknown`）、`Cargo.lock` にある版の `wasm-bindgen` コマンドライン（`cargo install wasm-bindgen-cli --version <版>`）、Node.js 26 が必要です。`npm run test:e2e` は、ブラウザによるレイアウト処理を必要とするテストを Chromium で実行します。Chromium は `npx playwright install chromium` で一度だけダウンロードします。`npm run test:stories` は、`npm run build-storybook` でビルドした Storybook の story をすべて開き、何も描かない story や例外を投げる story があれば失敗します。
 
-`npm run storybook` は、Storybook を <http://localhost:6006> で開きます。トーナメント表のカードと枝とそのバー、レポート、インジケーターとトースト、エディタの色分けと補完と印、ヘッダーとサイドバーを、ページが描くのと同じコードで一つずつ描きます。トーナメント表とレポートの story は `web/src/view.ts` を通してデータから描き、ヘッダーとサイドバーの story は `web/index.html` のマークアップを使います。どの story も、ツールバーでテーマを選ぶまではシステムのライトかダークのテーマで描きます。
+`npm run storybook` は、<http://localhost:6006> で Storybook を配信します。トーナメント表のカードと枝とそのバー、レポート、インジケーターとトースト、エディタの色分けと補完と印、ヘッダーとサイドバーを、ページが描くのと同じコードで一つずつ描きます。トーナメント表とレポートの story は `web/src/view.ts` を通してデータから描き、ヘッダーとサイドバーの story は `web/index.html` のマークアップを使います。どの story も、ツールバーでテーマを選ぶまではシステムのライトかダークのテーマで描きます。
 
 ## リポジトリ構成
 
 | パス | 内容 |
 | --- | --- |
 | `.cargo` | Cargo の設定。ts-rs がレポートの型を書き出す場所も決める |
-| `.github/workflows` | CI。上の検査と、漏れたシークレットの走査を実行する。プライバシーのページが出典にする Cloudflare の Web Analytics の FAQ が、query string を記録しないと今も書いているかを、週に一度確かめる |
+| `.github/workflows` | CI。上の検査を実行し、シークレットの漏えいがないかスキャンする。プライバシーに関するページで引用している Cloudflare の Web Analytics に関する FAQ に、query string を記録しないという記載が今もあるかを週に一度確かめる |
 | `crates/mblint` | `mblint` コマンドライン。コアのレポートを出力する |
 | `crates/mblint-core` | トポロジーモデルと解決パス。CLI と Wasm ビルドで共有する |
 | `crates/mblint-wasm` | Web シミュレーター向けの、コアの Wasm ビルド。コアのレポートを返す |
 | `data/` | 基準ボードを収めるデータルート |
 | `docs/` | 要求仕様、仕様書、ADR、未決事項 |
 | `docs/examples` | mblint を試すための、製品ではない例のファイル |
-| `scripts/` | マーケットプレイスのプライバシーのページが拠る Cloudflare の設定を、読み取りだけで出力するスクリプト。API token を持つ人が実行する |
+| `scripts/` | マーケットプレイスのプライバシーに関するページの記載が前提としている Cloudflare の設定を、変更せずに読み取って出力するスクリプト。API トークンを持つ人が実行する |
 | `web/` | Web シミュレーターのページ。TypeScript で書く。Cloudflare Workers の設定も置く |
 | `web/src/report` | コアから生成した、TypeScript 向けのレポートの型 |
