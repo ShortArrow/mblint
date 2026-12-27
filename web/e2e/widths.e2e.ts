@@ -48,11 +48,16 @@ for (const side of SIDES) {
     await expect.poll(() => width(page, side)).toBe(start + 16);
   });
 
-  test(`a double click on the handle of the ${side} sidebar restores its width`, async ({ page }) => {
+  test(`a double click on the handle of the ${side} sidebar restores its width, and the browser forgets the other`, async ({
+    page,
+  }) => {
     const start = await width(page, side);
     await drag(page, side, wider);
     await expect.poll(() => width(page, side)).toBe(start + 40);
     await page.locator(`[data-resize="${side}"]`).dblclick();
+    await expect.poll(() => width(page, side)).toBe(start);
+    await page.reload();
+    await expect(page.locator("#bracket .node").first()).toBeVisible();
     await expect.poll(() => width(page, side)).toBe(start);
   });
 }
