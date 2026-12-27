@@ -109,6 +109,15 @@ describe("toWrite", () => {
     });
   });
 
+  it("writes the new path over a binding whose file was not loaded when its socket is bound again", () => {
+    const built = { board: "github/o/r/boards/a.toml", bindings: { M2_1: "local/new.toml" } };
+
+    expect(toWrite(named, built, files, "github/o/r/", true)).toEqual({
+      board: "boards/a.toml",
+      bindings: { M2_1: "local/new.toml" },
+    });
+  });
+
   it("drops a binding whose file was not loaded when the rig is emptied", () => {
     expect(toWrite(named, { board: "local/b.toml", bindings: {} }, files, "github/o/r/", false)).toEqual({
       board: "local/b.toml",

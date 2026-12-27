@@ -88,6 +88,10 @@ describe("scaleFor", () => {
     expect(linkGbps({ generation: 5, lanes: 16 })).toBe(LANE_GBPS[5]! * 16);
   });
 
+  it("rates a link of a generation with no lane rate as 0", () => {
+    expect(linkGbps({ generation: 99, lanes: 4 })).toBe(0);
+  });
+
   it("scales the longest length to the width", () => {
     expect(scaleFor([10, 40, 20], 200)).toBe(5);
   });
