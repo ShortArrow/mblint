@@ -7,8 +7,8 @@ const DRAG_OF_A_PART = /dragging a part onto a socket/;
 /**
  * Tests that need a browser's layout: run against the dev server on a screen wide enough for both sidebars. All run in
  * Chromium with a mouse; those of the sidebars' widths, the dialogs, the theme and the rig's editor run in Firefox and WebKit as well, and
- * those of `touch.e2e.ts` in Chromium with a touch screen. The drag of a part onto a socket runs in Chromium only: the
- * same test fails in Firefox and WebKit, and whether the page or the test's drag is at fault there is not known.
+ * those of `touch.e2e.ts` in Chromium with a touch screen. The drag of a part onto a socket runs in Chromium only: in
+ * Firefox and WebKit the part is not dropped, because the page redraws it when its drag starts.
  */
 export default defineConfig({
   testDir: "e2e",
