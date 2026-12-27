@@ -35,6 +35,24 @@ describe("handle", () => {
     expect(env.put.map(([key]) => key)).toEqual(["answer"]);
   });
 
+  it("serves what it kept from GitHub to a request within the hour, without asking GitHub again", async () => {
+    const first = envOf(null);
+    await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), first, NOW, github);
+    let asked = 0;
+    const response = await handle(
+      new Request("https://marketplace.mblint.shortarrow.jp/"),
+      envOf(first.put[0]![1]),
+      NOW + HOUR - 1,
+      async () => {
+        asked += 1;
+        return new Response("", { status: 500 });
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("acme/rigs");
+    expect(asked).toBe(0);
+  });
+
   it("asks GitHub signed in with the environment's token", async () => {
     const asked: Request[] = [];
     await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, async (request) => {
