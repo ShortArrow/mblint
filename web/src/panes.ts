@@ -53,8 +53,8 @@ function resizable(handle: HTMLElement): void {
     setWidth(side, dragWidth(side, width, 0, step), true);
   });
   handle.addEventListener("dblclick", () => {
-    removePref(widthKey(side));
-    document.documentElement.style.removeProperty(`--${side}-w`);
+    if (side === "left") removePref(widthKey(side));
+    else document.documentElement.style.removeProperty(`--${side}-w`);
   });
 }
 
