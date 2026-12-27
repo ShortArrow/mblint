@@ -60,6 +60,18 @@ fn text_report_carries_its_status() {
 }
 
 #[test]
+fn text_report_writes_its_severity_before_each_message() {
+    let failed = stdout(&lint("boards/test/orphan.toml", false));
+
+    assert!(
+        failed
+            .lines()
+            .any(|line| line == "error: The parent of PCIE1, root_gpu, names no node."),
+        "{failed}"
+    );
+}
+
+#[test]
 fn board_path_leaving_the_data_root_exits_2() {
     let output = lint("../data/boards/test/board.toml", true);
 
