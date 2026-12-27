@@ -523,7 +523,7 @@ document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
-for (const name of LISTS) showList(name, flag(readPref(FLAG_KEYS[name]), true));
+for (const name of LISTS) showList(name, name === "parts" || flag(readPref(FLAG_KEYS[name]), true));
 for (const side of ["left", "right"] as const) {
   const stored = readPref(widthKey(side));
   if (stored !== null) setWidth(side, storedWidth(stored, DEFAULT_WIDTH[side]), false);
@@ -726,7 +726,7 @@ async function loadFolder(at: Address): Promise<string | null> {
     addRepository(repositoryRoot(at), root.files, root.skipped);
     return null;
   } catch {
-    return "GitHub could not be reached.";
+    return "GitHub is out of reach.";
   }
 }
 
