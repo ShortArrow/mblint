@@ -35,8 +35,7 @@ export function storedTheme(): string | null {
 
 /** Stores `choice` and applies the theme it resolves to; the document changes even when storage fails. */
 export function applyTheme(choice: ThemeChoice): void {
-  if (choice === "system") removePref(STORAGE_KEY);
-  else writePref(STORAGE_KEY, choice);
+  if (choice !== "system") writePref(STORAGE_KEY, choice);
   document.documentElement.dataset.theme = resolveTheme(choice === "system" ? null : choice, prefersDark());
 }
 

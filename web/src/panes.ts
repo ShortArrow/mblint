@@ -43,10 +43,10 @@ function resizable(handle: HTMLElement): void {
       width = dragWidth(side, start, down.clientX, event.clientX);
       setWidth(side, width, false);
     };
-    follow(handle, down, move, () => setWidth(side, width, true));
+    follow(handle, down, move, () => setWidth(side, width, false));
   });
   handle.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowLeft" ? -16 : event.key === "ArrowRight" ? 16 : 0;
+    const step = event.key === "ArrowLeft" ? -8 : event.key === "ArrowRight" ? 8 : 0;
     if (step === 0) return;
     event.preventDefault();
     const width = storedWidth(readPref(widthKey(side)), DEFAULT_WIDTH[side]);
@@ -54,7 +54,6 @@ function resizable(handle: HTMLElement): void {
   });
   handle.addEventListener("dblclick", () => {
     removePref(widthKey(side));
-    document.documentElement.style.removeProperty(`--${side}-w`);
   });
 }
 

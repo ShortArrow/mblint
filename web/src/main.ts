@@ -371,8 +371,8 @@ function showList(name: List, open: boolean): void {
   document.querySelector(`[data-fold="${name}"]`)?.setAttribute("aria-expanded", String(open));
 }
 
-document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark());
-document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
+document.documentElement.dataset.theme = resolveTheme(null, prefersDark());
+document.documentElement.dataset.labels = flagValue(false);
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
 for (const name of LISTS) showList(name, flag(readPref(FLAG_KEYS[name]), true));
@@ -520,7 +520,7 @@ $("theme").addEventListener("click", (event) =>
 /** Closes `dialog` when a click lands on its backdrop, outside the box it draws. */
 function closesOnClickOutside(dialog: HTMLDialogElement): void {
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target === null) dialog.close();
   });
 }
 
