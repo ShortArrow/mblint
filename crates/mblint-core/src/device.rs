@@ -14,6 +14,7 @@ use crate::protocol::Protocol;
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Device {
+    #[serde(deserialize_with = "crate::parse::schema_version")]
     pub schema_version: String,
     pub id: String,
     pub name: String,

@@ -14,6 +14,7 @@ use crate::parse::ParseError;
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Rig {
+    #[serde(deserialize_with = "crate::parse::schema_version")]
     pub schema_version: String,
     pub name: String,
     pub board: String,

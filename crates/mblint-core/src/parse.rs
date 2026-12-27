@@ -19,3 +19,21 @@ impl fmt::Display for ParseError {
 }
 
 impl std::error::Error for ParseError {}
+
+/// The schema version mblint reads, as `docs/spec/schema.md` states it.
+const SCHEMA_VERSION: &str = "2.0.0";
+
+/// Reads `schema_version`, refusing any value other than [`SCHEMA_VERSION`].
+pub(crate) fn schema_version<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let version = <String as serde::Deserialize>::deserialize(deserializer)?;
+    if version == SCHEMA_VERSION {
+        Ok(version)
+    } else {
+        Err(serde::de::Error::custom(format!(
+            "schema_version is \"{version}\"; mblint reads \"{SCHEMA_VERSION}\""
+        )))
+    }
+}

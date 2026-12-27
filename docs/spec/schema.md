@@ -2,7 +2,7 @@
 
 [日本語](schema.jp.md)
 
-mblint reads three kinds of TOML file from a data root, the directory that contains `boards/`, `devices/` and `rigs/`. Every file carries `schema_version = "2.0.0"`.
+mblint reads three kinds of TOML file from a data root, the directory that contains `boards/`, `devices/` and `rigs/`. Every file carries `schema_version = "2.0.0"`. A file with any other value does not conform to the schema.
 
 Tables marked *strict* reject fields not listed for them. Elsewhere, unlisted fields are accepted and ignored.
 
