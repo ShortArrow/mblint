@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { shot } from "./shot";
 
 const SIDES = ["left", "right"] as const;
 type Side = (typeof SIDES)[number];
@@ -30,10 +31,11 @@ test.beforeEach(async ({ page }) => {
 for (const side of SIDES) {
   const wider = side === "left" ? 40 : -40;
 
-  test(`dragging the handle of the ${side} sidebar widens it, and the browser remembers the width`, async ({ page }) => {
+  test(`dragging the handle of the ${side} sidebar widens it, and the browser remembers the width`, async ({ page }, testInfo) => {
     const start = await width(page, side);
     await drag(page, side, wider);
     await expect.poll(() => width(page, side)).toBe(start + 40);
+    await shot(page, testInfo, `sidebar-${side}-widened`);
     await page.reload();
     await expect(page.locator("#bracket .node").first()).toBeVisible();
     await expect.poll(() => width(page, side)).toBe(start + 40);

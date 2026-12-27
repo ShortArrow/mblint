@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { shot } from "./shot";
 
 const RIG = 'schema_version = "2.0.0"\nname = "Desk"\nboard = "boards/asrock/x870_taichi_creator.toml"\n\n[bindings]\n';
 
@@ -17,10 +18,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const [id, open] of Object.entries(OPENERS)) {
-  test(`a click outside the ${id} dialog closes it, and a click inside it does not`, async ({ page }) => {
+  test(`a click outside the ${id} dialog closes it, and a click inside it does not`, async ({ page }, testInfo) => {
     await open(page);
     const dialog = page.locator(`dialog#${id}`);
     await expect(dialog).toBeVisible();
+    await shot(page, testInfo, `dialog-${id}-open`);
     await dialog.locator("h2").click();
     await expect(dialog).toBeVisible();
     await page.mouse.click(4, 4);

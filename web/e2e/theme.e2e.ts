@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { shot } from "./shot";
 
 test.use({ colorScheme: "dark" });
 
@@ -7,13 +8,16 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#bracket .node").first()).toBeVisible();
 });
 
-test("the page opens in the system's theme, and the toolbar's button switches it and keeps it after a reload", async ({ page }) => {
+test("the page opens in the system's theme, and the toolbar's button switches it and keeps it after a reload", async ({ page }, testInfo) => {
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-theme", "dark");
+  await shot(page, testInfo, "theme-dark");
   await page.locator("#theme").click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await shot(page, testInfo, "theme-light");
 });
 
 test("the settings show the theme chosen, and choosing System follows the system again", async ({ page }) => {
