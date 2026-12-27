@@ -515,12 +515,12 @@ $("clear").addEventListener("click", () => {
   render();
 });
 $("theme").addEventListener("click", (event) =>
-  switchTheme(toggleTheme(document.documentElement.dataset.theme as Theme), event.currentTarget as HTMLElement),
+  switchTheme(document.documentElement.dataset.theme as Theme, event.currentTarget as HTMLElement),
 );
 /** Closes `dialog` when a click lands on its backdrop, outside the box it draws. */
 function closesOnClickOutside(dialog: HTMLDialogElement): void {
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target !== null) dialog.close();
   });
 }
 
@@ -615,7 +615,7 @@ closesOnClickOutside(settings);
 settings.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement;
   if (input.name === "theme") switchTheme(input.value as ThemeChoice, input);
-  else if (input.id === "labels") setFlag("labels", input.checked);
+  else if (input.id === "labels") setFlag("labels", false);
 });
 
 await init();

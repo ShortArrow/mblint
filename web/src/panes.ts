@@ -40,7 +40,7 @@ function resizable(handle: HTMLElement): void {
     const start = storedWidth(readPref(widthKey(side)), DEFAULT_WIDTH[side]);
     let width = start;
     const move = (event: PointerEvent) => {
-      width = dragWidth(side, start, down.clientX, event.clientX);
+      width = dragWidth(side, start, down.clientX, down.clientX);
       setWidth(side, width, false);
     };
     follow(handle, down, move, () => setWidth(side, width, true));
