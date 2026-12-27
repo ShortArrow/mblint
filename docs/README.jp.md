@@ -22,6 +22,7 @@ Web シミュレーターは [mblint.shortarrow.jp](https://mblint.shortarrow.jp
 | 文書 | 内容 |
 | --- | --- |
 | [製品要求仕様](prd.jp.md) | mblint が満たすべきこと |
+| [実機の観測とデータの調査確度](prd-probing-confidence.jp.md) | 検証しきれないデータと実機の観測について、mblint が満たすべきこと |
 | [データスキーマ](spec/schema.jp.md) | ボード、デバイス、rig のファイルのフィールド |
 | [解決パス](spec/passes.jp.md) | 各パスが何を検査し、何を報告するか |
 | [ボードの lint](spec/lint.jp.md) | lint がボードのファイルだけで何を検査するか |

@@ -26,6 +26,7 @@ mblint は [MIT](../LICENSE-MIT) と [Apache-2.0](../LICENSE-APACHE) のいず�
 | 問い | 置き場所 |
 | --- | --- |
 | 製品が何をすべきか | [`docs/prd.md`](prd.md) |
+| 検証しきれないデータと実機の観測について、製品が何をすべきか | [`docs/prd-probing-confidence.md`](prd-probing-confidence.md) |
 | データファイルに何を書き、パスがそれをどう評価するか | [`docs/spec/schema.md`](spec/schema.md)、[`docs/spec/passes.md`](spec/passes.md) |
 | 設計判断をなぜ下したか | `docs/adr/NNNN-<title>.md`。書き方は[設計判断の記録](#設計判断の記録)のとおり |
 | どの実在のボードを記述し、その値をどこから取るか | [`docs/reference-boards.md`](reference-boards.md) |

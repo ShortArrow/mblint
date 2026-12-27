@@ -26,6 +26,7 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 | Question | Place |
 | --- | --- |
 | What the product must do | [`docs/prd.md`](prd.md) |
+| What the product must do about data it cannot fully verify, and about observing real hardware | [`docs/prd-probing-confidence.md`](prd-probing-confidence.md) |
 | What the data files contain and how the passes evaluate them | [`docs/spec/schema.md`](spec/schema.md), [`docs/spec/passes.md`](spec/passes.md) |
 | Why a design decision was made | `docs/adr/NNNN-<title>.md`, written as in [Architecture decision records](#architecture-decision-records) |
 | Which real boards are described, and where their values come from | [`docs/reference-boards.md`](reference-boards.md) |
