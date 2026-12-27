@@ -283,7 +283,8 @@ async function openEditor(path: string | null): Promise<void> {
   const opening = ++openings;
   if (path !== null && code === null) code = await loadCode();
   if (opening !== openings) return;
-  settleEdit();
+  clearTimeout(pendingEdit);
+  pendingEdit = undefined;
   editing = path;
   $("editor").hidden = path === null;
   $("editor-path").textContent = path ?? "";
@@ -490,7 +491,6 @@ $<HTMLInputElement>("file").addEventListener("change", (event) => {
   if (input.files) void load(input.files).then(() => (input.value = ""));
 });
 $("export").addEventListener("click", () => {
-  settleEdit();
   if (board === null) return;
   const marked = rigs().find(([path, entry]) => isApplied(path, entry));
   const name = (marked?.[1].name ?? "rig").replace(/[^\w.-]/g, "_");
