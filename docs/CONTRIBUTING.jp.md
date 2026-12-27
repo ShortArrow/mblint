@@ -31,6 +31,7 @@ mblint は [MIT](../LICENSE-MIT) と [Apache-2.0](../LICENSE-APACHE) のいず�
 | どの実在のボードを記述し、その値をどこから取るか | [`docs/reference-boards.md`](reference-boards.md) |
 | どの実在のデバイスを記述し、その値をどこから取るか | [`docs/reference-devices.md`](reference-devices.md) |
 | まだ決まっていないこと | [`docs/spec/open-issues.md`](spec/open-issues.md) |
+| 利用者ができること、そのとき期待すること、それを固定する試験 | [`docs/user-actions.md`](user-actions.md) |
 | インターフェースが何を保証するか | 型や関数の docstring |
 | 個々の変更をなぜ行ったか | コミットメッセージに 1〜2 文で |
 

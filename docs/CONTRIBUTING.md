@@ -31,6 +31,7 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 | Which real boards are described, and where their values come from | [`docs/reference-boards.md`](reference-boards.md) |
 | Which real devices are described, and where their values come from | [`docs/reference-devices.md`](reference-devices.md) |
 | What is still undecided | [`docs/spec/open-issues.md`](spec/open-issues.md) |
+| What a user can do, what they expect to happen, and which test holds it | [`docs/user-actions.md`](user-actions.md) |
 | What an interface guarantees | The docstring of the type or function |
 | Why a single change was made | The commit message, in one or two sentences |
 
