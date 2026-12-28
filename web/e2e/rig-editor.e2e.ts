@@ -155,6 +155,22 @@ keys = ["M"]
 form_factor = "2280"
 `;
 
+test("given a line in the open rig that the page does not take, when a part is placed, then the line is kept, the part is not placed and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\nPCIE2 = ");
+  await expect(page.locator("#editor-error")).toBeVisible();
+
+  await placeCard(page);
+
+  await expect(page.locator("#notices")).toContainText("The rig's text in the editor is not taken");
+  expect(await editorText(page)).toContain("PCIE2 = ");
+  await expect(page.locator('[data-socket="PCIE1"]')).not.toContainText("New card");
+});
+
 /** Types a comment at the end of the text in the editor and returns it, without waiting for the page to take it. */
 async function typeComment(page: Page): Promise<string> {
   await page.locator("#editor .cm-content").click();
