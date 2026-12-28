@@ -212,7 +212,20 @@ test("given a line in the open rig that the page does not take, when another boa
   expect(await editorText(page)).toContain(`board = "${board}"`);
 });
 
-const NOT_TAKEN = "The rig's text in the editor is not taken";
+test("given the page has said a change was not applied, when the editor is closed, then the page no longer says so", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+  await placeCard(page);
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+
+  await page.locator("#editor-close").click();
+
+  await expect(page.locator("#notices")).not.toContainText(NOT_TAKEN);
+});
+
+const NOT_TAKEN = "The change was not applied";
 const LINE_NOT_TAKEN = "PCIE2 = ";
 
 /** Types at the end of the rig in the editor a line the page does not take, and waits for the page to say so. */
