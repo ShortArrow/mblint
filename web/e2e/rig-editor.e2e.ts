@@ -155,6 +155,87 @@ keys = ["M"]
 form_factor = "2280"
 `;
 
+test("given a line in the open rig that the page does not take, when a part is placed, then the line is kept, the part is not placed and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+
+  await placeCard(page);
+
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  await expect(page.locator('[data-socket="PCIE1"]')).not.toContainText("New card");
+});
+
+test("given a line in the open rig that the page does not take, when a part is removed, then the line and the part are kept and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  await typeLineNotTaken(page);
+
+  await page.locator('[data-remove="PCIE1"]').click();
+
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+test("given a line in the open rig that the page does not take, when the rig is cleared, then the line and the part are kept and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  await typeLineNotTaken(page);
+
+  await page.locator("#clear").click();
+
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+test("given a line in the open rig that the page does not take, when another board is chosen, then the line and the board are kept and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const board = await page.locator(".board-item.selected[data-board]").getAttribute("data-board");
+  await typeLineNotTaken(page);
+
+  await page.locator(".board-item[data-board]:not(.selected)").first().click();
+
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  expect(await editorText(page)).toContain(`board = "${board}"`);
+});
+
+test("given the page has said a change was not applied, when the editor is closed, then the page no longer says so", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+  await placeCard(page);
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+
+  await page.locator("#editor-close").click();
+
+  await expect(page.locator("#notices")).not.toContainText(NOT_TAKEN);
+});
+
+const NOT_TAKEN = "The change was not applied";
+const LINE_NOT_TAKEN = "PCIE2 = ";
+
+/** Types at the end of the rig in the editor a line the page does not take, and waits for the page to say so. */
+async function typeLineNotTaken(page: Page): Promise<void> {
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText(`\n${LINE_NOT_TAKEN}`);
+  await expect(page.locator("#editor-error")).toBeVisible();
+}
+
 /** Types a comment at the end of the text in the editor and returns it, without waiting for the page to take it. */
 async function typeComment(page: Page): Promise<string> {
   await page.locator("#editor .cm-content").click();

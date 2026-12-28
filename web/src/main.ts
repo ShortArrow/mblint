@@ -33,6 +33,7 @@ const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
 const LEFT_KEY = "mblint-left";
 const REPORT_KEY = "mblint-report";
+const RIG_TEXT_NOT_TAKEN = "The change was not applied. Fix the error in the rig's text in the editor, then try again.";
 
 type Device = Extract<CatalogEntry, { kind: "device" }>;
 type RigEntry = Extract<CatalogEntry, { kind: "rig" }>;
@@ -51,6 +52,7 @@ let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
 let held = false;
+let refused = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
 let openings = 0;
@@ -158,8 +160,20 @@ function render(): void {
   $("notices").innerHTML = noticesHtml(notices);
 }
 
+/**
+ * Whether a change to the rig being built must not be made: the rig open in the editor holds text the page did not take,
+ * which writing the change into it would overwrite. Says so in the notices when it must not.
+ */
+function rigTextNotTaken(): boolean {
+  if (!refused || openRig() === null) return false;
+  notices = [...notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN), RIG_TEXT_NOT_TAKEN];
+  $("notices").innerHTML = noticesHtml(notices);
+  return true;
+}
+
 function install(socket: string, part: string): void {
   settleEdit();
+  if (rigTextNotTaken()) return;
   bindings = { ...bindings, [socket]: part };
   selected = null;
   notices = [];
@@ -267,6 +281,7 @@ function applyRig(path: string, entry: RigEntry): void {
 function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();
+  if (rigTextNotTaken()) return;
   showLink(null);
   board = path;
   bindings = {};
@@ -305,9 +320,14 @@ async function openEditor(path: string | null): Promise<void> {
   render();
 }
 
-/** Shows why the editor's text is not taken, or hides the reason when `reason` is null. */
+/**
+ * Shows why the editor's text is not taken, or hides the reason when `reason` is null. Without a reason, the notice that
+ * a change was not applied for it no longer holds and is taken out of the notices to draw.
+ */
 function showRefusal(reason: string | null): void {
   const error = $("editor-error");
+  refused = reason !== null;
+  if (!refused) notices = notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN);
   error.hidden = reason === null;
   error.textContent = reason ?? "";
   code?.mark(reason);
@@ -413,6 +433,7 @@ document.addEventListener("click", (event) => {
   const remove = target.closest<HTMLElement>("[data-remove]");
   if (remove) {
     settleEdit();
+    if (rigTextNotTaken()) return;
     const { [remove.dataset.remove!]: _, ...rest } = bindings;
     bindings = rest;
     writeRig(true);
@@ -556,6 +577,7 @@ $("editor-download").addEventListener("click", () => {
 
 $("clear").addEventListener("click", () => {
   settleEdit();
+  if (rigTextNotTaken()) return;
   showLink(null);
   bindings = {};
   notices = [];
