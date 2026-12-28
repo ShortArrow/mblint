@@ -327,9 +327,7 @@ function holdEdit(): void {
  * Takes an edit held for a drag. The end of the drag calls it, and so does the pointer's next move, which the browser
  * reports only once no drag is under way: the end of a drag is not reported for an element redrawn meanwhile.
  */
-function releaseEdit(): void {
-  if (held) settleEdit();
-}
+function releaseEdit(): void {}
 
 /** Takes the editor's text as the file being edited after a quarter of a second without another edit. */
 function scheduleEdit(): void {
