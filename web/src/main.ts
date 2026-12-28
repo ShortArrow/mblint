@@ -327,7 +327,6 @@ async function openEditor(path: string | null): Promise<void> {
 function showRefusal(reason: string | null): void {
   const error = $("editor-error");
   refused = reason !== null;
-  if (!refused) notices = notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN);
   error.hidden = reason === null;
   error.textContent = reason ?? "";
   code?.mark(reason);
