@@ -314,7 +314,7 @@ function showRefusal(reason: string | null): void {
 
 /**
  * Keeps an edit still waiting in the editor from being taken until it is settled, as taking it redraws the page. Used
- * while a part is dragged; the drop or the end of the drag settles it.
+ * while a part is dragged; a drop on a socket or the end of the drag settles it.
  */
 function holdEdit(): void {
   clearTimeout(pendingEdit);
@@ -485,6 +485,12 @@ document.addEventListener("dragstart", (event) => {
     event.dataTransfer.setData("text/x-mblint-part", part.dataset.part!);
   }
 });
+/** Returns the category of the socket named `socket` in the bracket as drawn, or `undefined` if it has no such socket. */
+function categoryOf(socket: string): SocketCategory | undefined {
+  const node = [...document.querySelectorAll<HTMLElement>("#bracket [data-socket]")].find((each) => each.dataset.socket === socket);
+  return node?.dataset.category as SocketCategory | undefined;
+}
+
 document.addEventListener("dragend", settleEdit);
 document.addEventListener("dragover", (event) => {
   const types = event.dataTransfer?.types ?? [];
@@ -506,9 +512,12 @@ document.addEventListener("drop", (event) => {
     void load(transfer.files);
     return;
   }
-  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target");
+  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target")?.dataset.socket;
   const part = transfer.getData("text/x-mblint-part");
-  if (socket && takes(entries, part, socket.dataset.category as SocketCategory)) install(socket.dataset.socket!, part);
+  if (socket === undefined) return;
+  settleEdit();
+  const category = categoryOf(socket);
+  if (category !== undefined && takes(entries, part, category)) install(socket, part);
 });
 
 $<HTMLInputElement>("file").addEventListener("change", (event) => {
