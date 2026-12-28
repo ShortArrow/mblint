@@ -78,6 +78,18 @@ test("dragging a part onto a socket writes it into the rig open in the editor", 
   await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
 });
 
+test("given text typed a moment ago, when a part is dragged onto a socket, then the part is placed and the text typed is kept", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const typed = await typeComment(page);
+
+  await page.locator('[data-part="local/new-card.toml"]').dragTo(page.locator('[data-socket="PCIE1"]'));
+
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  expect(await editorText(page)).toContain(typed);
+});
+
 /** Types a comment at the end of the text in the editor and returns it, without waiting for the page to take it. */
 async function typeComment(page: Page): Promise<string> {
   await page.locator("#editor .cm-content").click();
