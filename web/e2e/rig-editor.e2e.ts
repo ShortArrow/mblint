@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 /** The text in the editor. */
 async function editorText(page: Page): Promise<string> {
@@ -75,4 +76,57 @@ test("dragging a part onto a socket writes it into the rig open in the editor", 
   await page.locator('[data-part="local/new-card.toml"]').dragTo(page.locator('[data-socket="PCIE1"]'));
 
   await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+/** Types a comment at the end of the text in the editor and returns it, without waiting for the page to take it. */
+async function typeComment(page: Page): Promise<string> {
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n# keep me");
+  return "# keep me";
+}
+
+test("given text typed a moment ago, when another file is opened, then the text typed is kept in its file", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const typed = await typeComment(page);
+
+  await page.locator('[data-edit="local/new-card.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-card.toml");
+
+  await page.locator('[data-edit="local/new-rig.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-rig.toml");
+  expect(await editorText(page)).toContain(typed);
+});
+
+test("given text typed a moment ago, when the editor is closed, then the text typed is kept in its file", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const typed = await typeComment(page);
+
+  await page.locator("#editor-close").click();
+  await expect(page.locator("#editor")).toBeHidden();
+
+  await page.locator('[data-edit="local/new-rig.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-rig.toml");
+  expect(await editorText(page)).toContain(typed);
+});
+
+test("given text typed a moment ago in a placed part, when the rig is exported, then the archive holds the text typed", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain("PCIE1");
+  await page.locator('[data-edit="local/new-card.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-card.toml");
+  const typed = await typeComment(page);
+
+  const download = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const archive = await readFile(await (await download).path());
+
+  expect(archive.toString("latin1")).toContain(typed);
 });
