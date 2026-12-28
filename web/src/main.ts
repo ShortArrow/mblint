@@ -14,14 +14,14 @@ import type { SocketCategory } from "./report/SocketCategory";
 import { rigToml, takes } from "./rig";
 import { newFile, newRig, type Template } from "./templates";
 import { type Address, fetchRoot, parseAddress, readLink, rootOf, withRepository, writeLink } from "./github";
-import { flag, flagValue, readPref, removePref, writePref } from "./prefs";
-import { dragWidth, moveBorder, PANE_MIN, type Side, storedHeights, storedWidth } from "./resize";
+import { flag, flagValue, readPref, writePref } from "./prefs";
+import { sizePanes } from "./panes";
 import {
   applyTheme,
-  coverRadius,
   prefersDark,
   resolveTheme,
   storedTheme,
+  switchTheme,
   type Theme,
   type ThemeChoice,
   themeChoice,
@@ -33,7 +33,7 @@ const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
 const LEFT_KEY = "mblint-left";
 const REPORT_KEY = "mblint-report";
-const DEFAULT_WIDTH: Record<Side, number> = { left: 230, right: 280 };
+const RIG_TEXT_NOT_TAKEN = "The change was not applied. Fix the error in the rig's text in the editor, then try again.";
 
 type Device = Extract<CatalogEntry, { kind: "device" }>;
 type RigEntry = Extract<CatalogEntry, { kind: "rig" }>;
@@ -46,9 +46,13 @@ let entries: Record<string, CatalogEntry> = {};
 let board: string | null = null;
 let bindings: Record<string, string> = {};
 let selected: string | null = null;
+let nodes: Record<string, LayoutNode> | null = null;
+let report: Report | null = null;
 let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
+let held = false;
+let refused = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
 let openings = 0;
@@ -84,6 +88,11 @@ function renderReport(report: Report | null): void {
   status.textContent = report?.status ?? "";
   $("report").innerHTML = diagnosticsHtml(report);
   $("links").innerHTML = linksHtml(report);
+}
+
+/** Draws the bracket from the rig as last laid out and checked, with the sockets that take the selected part marked. */
+function renderBracket(): void {
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
 }
 
 function render(): void {
@@ -135,8 +144,8 @@ function render(): void {
         .join("")
     : `<p class="empty">No rigs yet. Load rig TOML files to add some.</p>`;
 
-  let nodes: Record<string, LayoutNode> | null = null;
-  let report: Report | null = null;
+  nodes = null;
+  report = null;
   if (board !== null) {
     const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
     try {
@@ -146,13 +155,25 @@ function render(): void {
       notices = [...notices, (error as Error).message];
     }
   }
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
+  renderBracket();
   renderReport(report);
   $("notices").innerHTML = noticesHtml(notices);
 }
 
+/**
+ * Whether a change to the rig being built must not be made: the rig open in the editor holds text the page did not take,
+ * which writing the change into it would overwrite. Says so in the notices when it must not.
+ */
+function rigTextNotTaken(): boolean {
+  if (!refused || openRig() === null) return false;
+  notices = [...notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN), RIG_TEXT_NOT_TAKEN];
+  $("notices").innerHTML = noticesHtml(notices);
+  return true;
+}
+
 function install(socket: string, part: string): void {
   settleEdit();
+  if (rigTextNotTaken()) return;
   bindings = { ...bindings, [socket]: part };
   selected = null;
   notices = [];
@@ -260,6 +281,7 @@ function applyRig(path: string, entry: RigEntry): void {
 function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();
+  if (rigTextNotTaken()) return;
   showLink(null);
   board = path;
   bindings = {};
@@ -284,8 +306,7 @@ async function openEditor(path: string | null): Promise<void> {
   const opening = ++openings;
   if (path !== null && code === null) code = await loadCode();
   if (opening !== openings) return;
-  clearTimeout(pendingEdit);
-  pendingEdit = undefined;
+  settleEdit();
   editing = path;
   $("editor").hidden = path === null;
   $("editor-path").textContent = path ?? "";
@@ -299,12 +320,35 @@ async function openEditor(path: string | null): Promise<void> {
   render();
 }
 
-/** Shows why the editor's text is not taken, or hides the reason when `reason` is null. */
+/**
+ * Shows why the editor's text is not taken, or hides the reason when `reason` is null. Without a reason, the notice that
+ * a change was not applied for it no longer holds and is taken out of the notices to draw.
+ */
 function showRefusal(reason: string | null): void {
   const error = $("editor-error");
+  refused = reason !== null;
+  if (!refused) notices = notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN);
   error.hidden = reason === null;
   error.textContent = reason ?? "";
   code?.mark(reason);
+}
+
+/**
+ * Keeps an edit still waiting in the editor from being taken until it is settled, as taking it redraws the page. Used
+ * while a part is dragged; a drop on a socket settles it, and otherwise `releaseEdit` does.
+ */
+function holdEdit(): void {
+  if (pendingEdit === undefined) return;
+  clearTimeout(pendingEdit);
+  held = true;
+}
+
+/**
+ * Takes an edit held for a drag. The end of the drag calls it, and so does the pointer's next move, which the browser
+ * reports only once no drag is under way: the end of a drag is not reported for an element redrawn meanwhile.
+ */
+function releaseEdit(): void {
+  if (held) settleEdit();
 }
 
 /** Takes the editor's text as the file being edited after a quarter of a second without another edit. */
@@ -316,6 +360,7 @@ function scheduleEdit(): void {
 /** Takes the editor's text as the file being edited and evaluates it, or says why the text is not taken. */
 function takeEdit(): void {
   pendingEdit = undefined;
+  held = false;
   if (editing === null || code === null) return;
   const result = edit(files, editing, code.text());
   if ("refused" in result) {
@@ -372,168 +417,12 @@ function showList(name: List, open: boolean): void {
   document.querySelector(`[data-fold="${name}"]`)?.setAttribute("aria-expanded", String(open));
 }
 
-const widthKey = (side: Side) => `mblint-${side}-width`;
-
-/** Draws the sidebar on `side` `width` pixels wide, and stores the width when `store` is set. */
-function setWidth(side: Side, width: number, store: boolean): void {
-  document.documentElement.style.setProperty(`--${side}-w`, `${width}px`);
-  if (store) writePref(widthKey(side), String(width));
-}
-
-/** Lets the handle `handle` resize its sidebar by dragging, by the arrow keys, and back to the default by a double click. */
-function resizable(handle: HTMLElement): void {
-  const side = handle.dataset.resize as Side;
-  handle.addEventListener("pointerdown", (down) => {
-    down.preventDefault();
-    const start = storedWidth(readPref(widthKey(side)), DEFAULT_WIDTH[side]);
-    let width = start;
-    const move = (event: PointerEvent) => {
-      width = dragWidth(side, start, down.clientX, event.clientX);
-      setWidth(side, width, false);
-    };
-    handle.setPointerCapture(down.pointerId);
-    handle.classList.add("active");
-    document.body.classList.add("resizing");
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener(
-      "lostpointercapture",
-      () => {
-        handle.removeEventListener("pointermove", move);
-        handle.classList.remove("active");
-        document.body.classList.remove("resizing");
-        setWidth(side, width, true);
-      },
-      { once: true },
-    );
-  });
-  handle.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowLeft" ? -16 : event.key === "ArrowRight" ? 16 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const width = storedWidth(readPref(widthKey(side)), DEFAULT_WIDTH[side]);
-    setWidth(side, dragWidth(side, width, 0, step), true);
-  });
-  handle.addEventListener("dblclick", () => {
-    removePref(widthKey(side));
-    document.documentElement.style.removeProperty(`--${side}-w`);
-  });
-}
-
-const heightsKey = (side: Side) => `mblint-${side}-heights`;
-
-/** The lists of `sidebar`, in order. */
-function listsOf(sidebar: HTMLElement): HTMLElement[] {
-  return [...sidebar.querySelectorAll<HTMLElement>(":scope > .full > :not(h2)")];
-}
-
-/** The height of `element` inside its border and padding, in pixels. */
-function heightInside(element: HTMLElement): number {
-  const style = getComputedStyle(element);
-  const edges = ["borderTopWidth", "borderBottomWidth", "paddingTop", "paddingBottom"] as const;
-  return edges.reduce((height, edge) => height - parseFloat(style[edge]), element.getBoundingClientRect().height);
-}
-
-/** Draws the lists of `sidebar` in proportion to `heights`, or as they start when `heights` is null, and stores them when `store` is set. */
-function setHeights(sidebar: HTMLElement, heights: number[] | null, store: boolean): void {
-  const key = heightsKey(sidebar.dataset.side as Side);
-  sidebar.classList.toggle("sized", heights !== null);
-  listsOf(sidebar).forEach((list, index) =>
-    heights === null ? list.style.removeProperty("--grow") : list.style.setProperty("--grow", String(heights[index])),
-  );
-  if (store) heights === null ? removePref(key) : writePref(key, JSON.stringify(heights));
-}
-
-/**
- * The heights inside the border and padding of the lists of `sidebar` as drawn, the last open list taking any height they leave
- * empty, keeping the stored height of a collapsed list; and which lists are open.
- */
-function measureLists(sidebar: HTMLElement): { heights: number[]; open: boolean[] } {
-  const lists = listsOf(sidebar);
-  const full = sidebar.querySelector<HTMLElement>(":scope > .full")!;
-  const stored = storedHeights(readPref(heightsKey(sidebar.dataset.side as Side)), lists.length);
-  const open = lists.map((list) => getComputedStyle(list).display !== "none");
-  const heights = lists.map((list, index) => (open[index] ? heightInside(list) : (stored?.[index] ?? 2 * PANE_MIN)));
-  const shown = [...full.children].filter((child) => getComputedStyle(child).display !== "none");
-  const drawn = shown.at(-1)!.getBoundingClientRect().bottom - shown[0].getBoundingClientRect().top;
-  const last = open.lastIndexOf(true);
-  if (last >= 0) heights[last] += Math.max(0, full.clientHeight - drawn);
-  return { heights, open };
-}
-
-/** Lets the border `handle` move height between the lists around it by dragging, by the arrow keys, and back to the start by a double click. */
-function splittable(handle: HTMLElement): void {
-  const sidebar = handle.closest<HTMLElement>(".sidebar")!;
-  const border = [...sidebar.querySelectorAll(":scope > .full > h2")].indexOf(handle.parentElement!);
-  handle.addEventListener("pointerdown", (down) => {
-    down.preventDefault();
-    const start = measureLists(sidebar);
-    let heights: number[] | null = null;
-    const move = (event: PointerEvent) => {
-      heights = moveBorder(start.heights, start.open, border, event.clientY - down.clientY);
-      setHeights(sidebar, heights, false);
-    };
-    handle.setPointerCapture(down.pointerId);
-    handle.classList.add("active");
-    document.body.classList.add("resizing");
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener(
-      "lostpointercapture",
-      () => {
-        handle.removeEventListener("pointermove", move);
-        handle.classList.remove("active");
-        document.body.classList.remove("resizing");
-        if (heights !== null) setHeights(sidebar, heights, true);
-      },
-      { once: true },
-    );
-  });
-  handle.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowUp" ? -16 : event.key === "ArrowDown" ? 16 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const { heights, open } = measureLists(sidebar);
-    setHeights(sidebar, moveBorder(heights, open, border, step), true);
-  });
-  handle.addEventListener("dblclick", () => setHeights(sidebar, null, true));
-}
-
-/** Applies `choice`, revealing the new theme in a circle growing from `origin` when it changes. */
-function switchTheme(choice: ThemeChoice, origin: HTMLElement): void {
-  const apply = () => applyTheme(choice);
-  const next = resolveTheme(choice === "system" ? null : choice, prefersDark());
-  const start = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } })
-    .startViewTransition;
-  if (!start || next === document.documentElement.dataset.theme || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    apply();
-    return;
-  }
-  const rect = origin.getBoundingClientRect();
-  const x = rect.left + rect.width / 2;
-  const y = rect.top + rect.height / 2;
-  const radius = coverRadius(x, y, innerWidth, innerHeight);
-  start.call(document, apply).ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: 400, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
-    );
-  });
-}
-
 document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark());
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
 for (const name of LISTS) showList(name, flag(readPref(FLAG_KEYS[name]), true));
-for (const side of ["left", "right"] as const) {
-  const stored = readPref(widthKey(side));
-  if (stored !== null) setWidth(side, storedWidth(stored, DEFAULT_WIDTH[side]), false);
-}
-document.querySelectorAll<HTMLElement>("[data-resize]").forEach(resizable);
-document.querySelectorAll<HTMLElement>(".sidebar[data-side]").forEach((sidebar) => {
-  const stored = storedHeights(readPref(heightsKey(sidebar.dataset.side as Side)), listsOf(sidebar).length);
-  if (stored !== null) setHeights(sidebar, stored, false);
-});
-document.querySelectorAll<HTMLElement>(".splitter").forEach(splittable);
+sizePanes();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (themeChoice(storedTheme()) === "system") applyTheme("system");
 });
@@ -544,6 +433,7 @@ document.addEventListener("click", (event) => {
   const remove = target.closest<HTMLElement>("[data-remove]");
   if (remove) {
     settleEdit();
+    if (rigTextNotTaken()) return;
     const { [remove.dataset.remove!]: _, ...rest } = bindings;
     bindings = rest;
     writeRig(true);
@@ -610,14 +500,32 @@ document.addEventListener("click", (event) => {
   if (socket && selected !== null && socket.classList.contains("target")) install(socket.dataset.socket!, selected);
 });
 
+/**
+ * Selects the part being dragged and marks the sockets that take it, leaving the part's own element in place: Firefox and
+ * WebKit give up a drag whose element is redrawn.
+ */
+function selectDragged(part: HTMLElement): void {
+  selected = part.dataset.part!;
+  for (const other of document.querySelectorAll("#parts .part")) other.classList.toggle("selected", other === part);
+  renderBracket();
+}
+
 document.addEventListener("dragstart", (event) => {
   const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]");
   if (part && event.dataTransfer) {
-    selected = part.dataset.part!;
-    event.dataTransfer.setData("text/x-mblint-part", selected);
-    render();
+    selectDragged(part);
+    holdEdit();
+    event.dataTransfer.setData("text/x-mblint-part", part.dataset.part!);
   }
 });
+/** Returns the category of the socket named `socket` in the bracket as drawn, or `undefined` if it has no such socket. */
+function categoryOf(socket: string): SocketCategory | undefined {
+  const node = [...document.querySelectorAll<HTMLElement>("#bracket [data-socket]")].find((each) => each.dataset.socket === socket);
+  return node?.dataset.category as SocketCategory | undefined;
+}
+
+document.addEventListener("dragend", releaseEdit);
+document.addEventListener("pointermove", releaseEdit);
 document.addEventListener("dragover", (event) => {
   const types = event.dataTransfer?.types ?? [];
   const onTarget = (event.target as HTMLElement).closest(".node.socket.target");
@@ -638,9 +546,12 @@ document.addEventListener("drop", (event) => {
     void load(transfer.files);
     return;
   }
-  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target");
+  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target")?.dataset.socket;
   const part = transfer.getData("text/x-mblint-part");
-  if (socket && takes(entries, part, socket.dataset.category as SocketCategory)) install(socket.dataset.socket!, part);
+  if (socket === undefined) return;
+  settleEdit();
+  const category = categoryOf(socket);
+  if (category !== undefined && takes(entries, part, category)) install(socket, part);
 });
 
 $<HTMLInputElement>("file").addEventListener("change", (event) => {
@@ -648,6 +559,7 @@ $<HTMLInputElement>("file").addEventListener("change", (event) => {
   if (input.files) void load(input.files).then(() => (input.value = ""));
 });
 $("export").addEventListener("click", () => {
+  settleEdit();
   if (board === null) return;
   const marked = rigs().find(([path, entry]) => isApplied(path, entry));
   const name = (marked?.[1].name ?? "rig").replace(/[^\w.-]/g, "_");
@@ -665,6 +577,7 @@ $("editor-download").addEventListener("click", () => {
 
 $("clear").addEventListener("click", () => {
   settleEdit();
+  if (rigTextNotTaken()) return;
   showLink(null);
   bindings = {};
   notices = [];
@@ -674,14 +587,19 @@ $("clear").addEventListener("click", () => {
 $("theme").addEventListener("click", (event) =>
   switchTheme(toggleTheme(document.documentElement.dataset.theme as Theme), event.currentTarget as HTMLElement),
 );
+/** Closes `dialog` when a click lands on its backdrop, outside the box it draws. */
+function closesOnClickOutside(dialog: HTMLDialogElement): void {
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+}
+
 const github = $<HTMLDialogElement>("github");
 $("github-open").addEventListener("click", () => {
   $("github-error").hidden = true;
   github.showModal();
 });
-github.addEventListener("click", (event) => {
-  if (event.target === github) github.close();
-});
+closesOnClickOutside(github);
 $("github-close").addEventListener("click", () => github.close());
 $<HTMLFormElement>("github-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -751,13 +669,11 @@ async function openLink(): Promise<void> {
 }
 
 const settings = $<HTMLDialogElement>("settings");
-const publish = $("publish") as HTMLDialogElement;
+const publish = $<HTMLDialogElement>("publish");
 $("notices").addEventListener("click", (event) => {
   if ((event.target as Element).closest("[data-publish]")) publish.showModal();
 });
-publish.addEventListener("click", (event) => {
-  if (event.target === publish) publish.close();
-});
+closesOnClickOutside(publish);
 
 $("settings-open").addEventListener("click", () => {
   const choice = themeChoice(storedTheme());
@@ -765,9 +681,7 @@ $("settings-open").addEventListener("click", () => {
   $<HTMLInputElement>("labels").checked = document.documentElement.dataset.labels === "on";
   settings.showModal();
 });
-settings.addEventListener("click", (event) => {
-  if (event.target === settings) settings.close();
-});
+closesOnClickOutside(settings);
 settings.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement;
   if (input.name === "theme") switchTheme(input.value as ThemeChoice, input);
