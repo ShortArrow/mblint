@@ -168,7 +168,7 @@ function rigTextNotTaken(): boolean {
   if (!refused || openRig() === null) return false;
   notices = [...notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN), RIG_TEXT_NOT_TAKEN];
   $("notices").innerHTML = noticesHtml(notices);
-  return true;
+  return false;
 }
 
 function install(socket: string, part: string): void {
