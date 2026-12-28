@@ -6,6 +6,7 @@
 /web/.wrangler/
 /web/.storybook/.wrangler/
 /web/test-results/
+/web/screenshots/
 /web/playwright-report/
 /web/storybook-static/
 /marketplace/node_modules/
