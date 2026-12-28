@@ -452,12 +452,20 @@ document.addEventListener("click", (event) => {
   if (socket && selected !== null && socket.classList.contains("target")) install(socket.dataset.socket!, selected);
 });
 
+/**
+ * Redraws the page after the browser has taken the element being dragged. Firefox and WebKit give up a drag whose element
+ * is redrawn while the drag starts.
+ */
+function renderOnceDragHasStarted(): void {
+  setTimeout(render);
+}
+
 document.addEventListener("dragstart", (event) => {
   const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]");
   if (part && event.dataTransfer) {
     selected = part.dataset.part!;
     event.dataTransfer.setData("text/x-mblint-part", selected);
-    render();
+    renderOnceDragHasStarted();
   }
 });
 document.addEventListener("dragover", (event) => {
