@@ -45,6 +45,7 @@ let entries: Record<string, CatalogEntry> = {};
 let board: string | null = null;
 let bindings: Record<string, string> = {};
 let selected: string | null = null;
+let nodes: Record<string, LayoutNode> | null = null;
 let report: Report | null = null;
 let notices: Notice[] = [];
 let editing: string | null = null;
@@ -140,7 +141,7 @@ function render(): void {
         .join("")
     : `<p class="empty">No rigs yet. Load rig TOML files to add some.</p>`;
 
-  let nodes: Record<string, LayoutNode> | null = null;
+  nodes = null;
   report = null;
   if (board !== null) {
     const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
