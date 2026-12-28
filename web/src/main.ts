@@ -159,7 +159,8 @@ function render(): void {
 }
 
 function install(socket: string, part: string): void {
-  settleEdit();
+  clearTimeout(pendingEdit);
+  pendingEdit = undefined;
   bindings = { ...bindings, [socket]: part };
   selected = null;
   notices = [];
