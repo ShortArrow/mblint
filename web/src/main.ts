@@ -45,6 +45,7 @@ let entries: Record<string, CatalogEntry> = {};
 let board: string | null = null;
 let bindings: Record<string, string> = {};
 let selected: string | null = null;
+let report: Report | null = null;
 let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
@@ -83,6 +84,11 @@ function renderReport(report: Report | null): void {
   status.textContent = report?.status ?? "";
   $("report").innerHTML = diagnosticsHtml(report);
   $("links").innerHTML = linksHtml(report);
+}
+
+/** Draws the bracket from the rig as last laid out and checked, with the sockets that take the selected part marked. */
+function renderBracket(): void {
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
 }
 
 function render(): void {
@@ -135,7 +141,7 @@ function render(): void {
     : `<p class="empty">No rigs yet. Load rig TOML files to add some.</p>`;
 
   let nodes: Record<string, LayoutNode> | null = null;
-  let report: Report | null = null;
+  report = null;
   if (board !== null) {
     const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
     try {
@@ -145,7 +151,7 @@ function render(): void {
       notices = [...notices, (error as Error).message];
     }
   }
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
+  renderBracket();
   renderReport(report);
   $("notices").innerHTML = noticesHtml(notices);
 }
