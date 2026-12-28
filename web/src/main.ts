@@ -50,6 +50,7 @@ let report: Report | null = null;
 let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
+let held = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
 let openings = 0;
@@ -314,10 +315,20 @@ function showRefusal(reason: string | null): void {
 
 /**
  * Keeps an edit still waiting in the editor from being taken until it is settled, as taking it redraws the page. Used
- * while a part is dragged; a drop on a socket or the end of the drag settles it.
+ * while a part is dragged; a drop on a socket settles it, and otherwise `releaseEdit` does.
  */
 function holdEdit(): void {
+  if (pendingEdit === undefined) return;
   clearTimeout(pendingEdit);
+  held = true;
+}
+
+/**
+ * Takes an edit held for a drag. The end of the drag calls it, and so does the pointer's next move, which the browser
+ * reports only once no drag is under way: the end of a drag is not reported for an element redrawn meanwhile.
+ */
+function releaseEdit(): void {
+  if (held) settleEdit();
 }
 
 /** Takes the editor's text as the file being edited after a quarter of a second without another edit. */
@@ -329,6 +340,7 @@ function scheduleEdit(): void {
 /** Takes the editor's text as the file being edited and evaluates it, or says why the text is not taken. */
 function takeEdit(): void {
   pendingEdit = undefined;
+  held = false;
   if (editing === null || code === null) return;
   const result = edit(files, editing, code.text());
   if ("refused" in result) {
@@ -491,7 +503,8 @@ function categoryOf(socket: string): SocketCategory | undefined {
   return node?.dataset.category as SocketCategory | undefined;
 }
 
-document.addEventListener("dragend", settleEdit);
+document.addEventListener("dragend", releaseEdit);
+document.addEventListener("pointermove", releaseEdit);
 document.addEventListener("dragover", (event) => {
   const types = event.dataTransfer?.types ?? [];
   const onTarget = (event.target as HTMLElement).closest(".node.socket.target");

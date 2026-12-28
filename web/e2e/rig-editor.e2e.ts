@@ -119,6 +119,27 @@ test("given a card just rewritten in the editor as an M.2 module, when it is dra
   await expect(socket).not.toContainText("Rewritten module");
 });
 
+test("given a part rewritten a moment ago, when its drag ends away from every socket, then the list shows the part as rewritten", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const part = page.locator('[data-part="local/new-card.toml"]');
+  await page.locator('[data-edit="local/new-card.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-card.toml");
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(M2_MODULE);
+
+  await part.hover();
+  await page.mouse.down();
+  await page.locator("#editor-path").hover();
+  await page.waitForTimeout(600);
+  await page.locator("#editor-path").hover();
+  await page.mouse.up();
+
+  await expect(part).toContainText("Rewritten module");
+});
+
 const M2_MODULE = `schema_version = "2.0.0"
 id = "new_card"
 name = "Rewritten module"
