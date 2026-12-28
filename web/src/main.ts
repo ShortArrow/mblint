@@ -460,19 +460,20 @@ document.addEventListener("click", (event) => {
 });
 
 /**
- * Redraws the page after the browser has taken the element being dragged. Firefox and WebKit give up a drag whose element
- * is redrawn while the drag starts.
+ * Selects the part being dragged and marks the sockets that take it, leaving the part's own element in place: Firefox and
+ * WebKit give up a drag whose element is redrawn.
  */
-function renderOnceDragHasStarted(): void {
-  setTimeout(render);
+function selectDragged(part: HTMLElement): void {
+  selected = part.dataset.part!;
+  for (const other of document.querySelectorAll("#parts .part")) other.classList.toggle("selected", other === part);
+  renderBracket();
 }
 
 document.addEventListener("dragstart", (event) => {
   const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]");
   if (part && event.dataTransfer) {
-    selected = part.dataset.part!;
-    event.dataTransfer.setData("text/x-mblint-part", selected);
-    renderOnceDragHasStarted();
+    selectDragged(part);
+    event.dataTransfer.setData("text/x-mblint-part", part.dataset.part!);
   }
 });
 document.addEventListener("dragover", (event) => {
