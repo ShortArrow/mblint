@@ -97,6 +97,48 @@ test("given text typed a moment ago, when a part is dragged onto a socket, then 
   expect(await editorText(page)).toContain(typed);
 });
 
+test("probe: no typing, wait", async ({ page }) => {
+  await cardAndRig(page);
+  const part = await centre(page, '[data-part="local/new-card.toml"]');
+  const socket = await centre(page, '[data-socket="PCIE1"]');
+  
+  await page.mouse.move(part.x, part.y);
+  await page.mouse.down();
+  await page.mouse.move(part.x + 12, part.y + 12, { steps: 3 });
+  await page.waitForTimeout(600);
+  await page.mouse.move(socket.x, socket.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+test("probe: no typing, no wait", async ({ page }) => {
+  await cardAndRig(page);
+  const part = await centre(page, '[data-part="local/new-card.toml"]');
+  const socket = await centre(page, '[data-socket="PCIE1"]');
+  
+  await page.mouse.move(part.x, part.y);
+  await page.mouse.down();
+  await page.mouse.move(part.x + 12, part.y + 12, { steps: 3 });
+  
+  await page.mouse.move(socket.x, socket.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+test("probe: typing, no wait", async ({ page }) => {
+  await cardAndRig(page);
+  const part = await centre(page, '[data-part="local/new-card.toml"]');
+  const socket = await centre(page, '[data-socket="PCIE1"]');
+  await typeComment(page);
+  await page.mouse.move(part.x, part.y);
+  await page.mouse.down();
+  await page.mouse.move(part.x + 12, part.y + 12, { steps: 3 });
+  
+  await page.mouse.move(socket.x, socket.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
 /** Returns the middle of the element a selector names, in the page's coordinates. */
 async function centre(page: Page, selector: string): Promise<{ x: number; y: number }> {
   const box = (await page.locator(selector).boundingBox())!;
