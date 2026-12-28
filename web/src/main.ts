@@ -33,7 +33,7 @@ const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
 const LEFT_KEY = "mblint-left";
 const REPORT_KEY = "mblint-report";
-const RIG_TEXT_NOT_TAKEN = "The rig's text in the editor is not taken: put it right, then make the change again.";
+const RIG_TEXT_NOT_TAKEN = "The change was not applied. Fix the error in the rig's text in the editor, then try again.";
 
 type Device = Extract<CatalogEntry, { kind: "device" }>;
 type RigEntry = Extract<CatalogEntry, { kind: "rig" }>;
@@ -320,10 +320,14 @@ async function openEditor(path: string | null): Promise<void> {
   render();
 }
 
-/** Shows why the editor's text is not taken, or hides the reason when `reason` is null. */
+/**
+ * Shows why the editor's text is not taken, or hides the reason when `reason` is null. Without a reason, the notice that
+ * a change was not applied for it no longer holds and is taken out of the notices to draw.
+ */
 function showRefusal(reason: string | null): void {
   const error = $("editor-error");
   refused = reason !== null;
+  if (!refused) notices = notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN);
   error.hidden = reason === null;
   error.textContent = reason ?? "";
   code?.mark(reason);
