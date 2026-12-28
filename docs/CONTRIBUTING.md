@@ -77,7 +77,7 @@ for board in data/boards/*/*.toml; do cargo run -q -p mblint -- lint --data-root
 (cd web && npm ci && npm run build:wasm && npm test && npm run test:e2e && npm run build-storybook && npm run test:stories && npm run build)
 ```
 
-The last line needs the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`), the `wasm-bindgen` command line of the version in `Cargo.lock` (`cargo install wasm-bindgen-cli --version <version>`), and Node.js 26. `npm run test:e2e` runs the tests that need a browser's layout in Chromium, which `npx playwright install chromium` downloads once. `npm run test:stories` opens every story of the Storybook that `npm run build-storybook` builds and fails on one that draws nothing or throws.
+The last line needs the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`), the `wasm-bindgen` command line of the version in `Cargo.lock` (`cargo install wasm-bindgen-cli --version <version>`), and Node.js 26. `npm run test:e2e` runs the tests that need a browser's layout in Chromium, those of the sidebars' widths, the dialogs, the theme and the rig's editor in Firefox and WebKit as well, and those of `touch.e2e.ts` in Chromium with a touch screen; `npx playwright install chromium firefox webkit` downloads the browsers once. The run leaves pictures of the page under `web/screenshots/`, which CI keeps as the artefact `screenshots`. `npm run test:stories` opens every story of the Storybook that `npm run build-storybook` builds and fails on one that draws nothing or throws.
 
 `npm run storybook` serves the Storybook at <http://localhost:6006>: the cards and branches of the bracket with their bars, the report, the indicators and toasts, the editor's colours, completion and marks, and the header and the sidebars, each drawn by the code the page draws them with. A story of the bracket or the report draws from data through `web/src/view.ts`; one of the header or a sidebar takes its markup from `web/index.html`. Each story is drawn in the system's light or dark theme until the theme is picked in the toolbar.
 
@@ -86,7 +86,7 @@ The last line needs the `wasm32-unknown-unknown` target (`rustup target add wasm
 | Path | Contents |
 | --- | --- |
 | `.cargo` | Cargo settings, including where ts-rs writes the report types |
-| `.github/workflows` | CI, which runs the checks above and a scan for leaked secrets, and a weekly check that Cloudflare's FAQ on Web Analytics, which the privacy pages cite, still says it does not log query strings |
+| `.github/workflows` | CI, which runs the checks above and a scan for leaked secrets, and a weekly check that Cloudflare's FAQ on Web Analytics, which the privacy pages cite, still says it does not log query strings, and a weekly read of the advisories against the Rust and npm lockfiles, which is no check of a pull request |
 | `crates/mblint` | The `mblint` command line, which prints the core's report |
 | `crates/mblint-core` | Topology model and resolution passes, shared by the CLI and the Wasm build |
 | `crates/mblint-wasm` | The core as Wasm for the web simulator, which returns the core's report |
