@@ -96,6 +96,44 @@ test("given text typed a moment ago, when a part is dragged onto a socket, then 
   expect(await editorText(page)).toContain(typed);
 });
 
+test("given a card just rewritten in the editor as an M.2 module, when it is dragged onto a PCIe slot, then it is not placed", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const socket = page.locator('[data-socket="PCIE1"]');
+  const part = page.locator('[data-part="local/new-card.toml"]');
+  await page.locator('[data-edit="local/new-card.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-card.toml");
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(M2_MODULE);
+
+  await part.hover();
+  await page.mouse.down();
+  await socket.hover();
+  await page.waitForTimeout(600);
+  await socket.hover();
+  await page.mouse.up();
+
+  await expect(part).toContainText("Rewritten module");
+  await expect(socket).not.toContainText("Rewritten module");
+});
+
+const M2_MODULE = `schema_version = "2.0.0"
+id = "new_card"
+name = "Rewritten module"
+type = "m2_module"
+
+[interface]
+protocol = "pcie"
+generation = 4
+lanes = 4
+
+[physical]
+keys = ["M"]
+form_factor = "2280"
+`;
+
 /** Types a comment at the end of the text in the editor and returns it, without waiting for the page to take it. */
 async function typeComment(page: Page): Promise<string> {
   await page.locator("#editor .cm-content").click();
