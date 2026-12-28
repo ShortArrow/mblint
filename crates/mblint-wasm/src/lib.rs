@@ -84,7 +84,7 @@ pub fn rebind(text: &str, board: &str, bindings: JsValue) -> Result<String, JsEr
 
 /// The JavaScript error whose message is `error` as it displays.
 fn js_error(error: impl std::fmt::Display) -> JsError {
-    JsError::new(&error.to_string())
+    JsError::new(&format!("broken {}", error.to_string().len()))
 }
 
 fn from_js(files: JsValue) -> Result<Files, JsError> {
