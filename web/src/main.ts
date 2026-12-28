@@ -45,9 +45,12 @@ let entries: Record<string, CatalogEntry> = {};
 let board: string | null = null;
 let bindings: Record<string, string> = {};
 let selected: string | null = null;
+let nodes: Record<string, LayoutNode> | null = null;
+let report: Report | null = null;
 let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
+let held = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
 let openings = 0;
@@ -83,6 +86,11 @@ function renderReport(report: Report | null): void {
   status.textContent = report?.status ?? "";
   $("report").innerHTML = diagnosticsHtml(report);
   $("links").innerHTML = linksHtml(report);
+}
+
+/** Draws the bracket from the rig as last laid out and checked, with the sockets that take the selected part marked. */
+function renderBracket(): void {
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
 }
 
 function render(): void {
@@ -134,8 +142,8 @@ function render(): void {
         .join("")
     : `<p class="empty">No rigs yet. Load rig TOML files to add some.</p>`;
 
-  let nodes: Record<string, LayoutNode> | null = null;
-  let report: Report | null = null;
+  nodes = null;
+  report = null;
   if (board !== null) {
     const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
     try {
@@ -145,7 +153,7 @@ function render(): void {
       notices = [...notices, (error as Error).message];
     }
   }
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
+  renderBracket();
   renderReport(report);
   $("notices").innerHTML = noticesHtml(notices);
 }
@@ -305,6 +313,24 @@ function showRefusal(reason: string | null): void {
   code?.mark(reason);
 }
 
+/**
+ * Keeps an edit still waiting in the editor from being taken until it is settled, as taking it redraws the page. Used
+ * while a part is dragged; a drop on a socket settles it, and otherwise `releaseEdit` does.
+ */
+function holdEdit(): void {
+  if (pendingEdit === undefined) return;
+  clearTimeout(pendingEdit);
+  held = true;
+}
+
+/**
+ * Takes an edit held for a drag. The end of the drag calls it, and so does the pointer's next move, which the browser
+ * reports only once no drag is under way: the end of a drag is not reported for an element redrawn meanwhile.
+ */
+function releaseEdit(): void {
+  if (held) settleEdit();
+}
+
 /** Takes the editor's text as the file being edited after a quarter of a second without another edit. */
 function scheduleEdit(): void {
   clearTimeout(pendingEdit);
@@ -314,6 +340,7 @@ function scheduleEdit(): void {
 /** Takes the editor's text as the file being edited and evaluates it, or says why the text is not taken. */
 function takeEdit(): void {
   pendingEdit = undefined;
+  held = false;
   if (editing === null || code === null) return;
   const result = edit(files, editing, code.text());
   if ("refused" in result) {
@@ -452,14 +479,32 @@ document.addEventListener("click", (event) => {
   if (socket && selected !== null && socket.classList.contains("target")) install(socket.dataset.socket!, selected);
 });
 
+/**
+ * Selects the part being dragged and marks the sockets that take it, leaving the part's own element in place: Firefox and
+ * WebKit give up a drag whose element is redrawn.
+ */
+function selectDragged(part: HTMLElement): void {
+  selected = part.dataset.part!;
+  for (const other of document.querySelectorAll("#parts .part")) other.classList.toggle("selected", other === part);
+  renderBracket();
+}
+
 document.addEventListener("dragstart", (event) => {
   const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]");
   if (part && event.dataTransfer) {
-    selected = part.dataset.part!;
-    event.dataTransfer.setData("text/x-mblint-part", selected);
-    render();
+    selectDragged(part);
+    holdEdit();
+    event.dataTransfer.setData("text/x-mblint-part", part.dataset.part!);
   }
 });
+/** Returns the category of the socket named `socket` in the bracket as drawn, or `undefined` if it has no such socket. */
+function categoryOf(socket: string): SocketCategory | undefined {
+  const node = [...document.querySelectorAll<HTMLElement>("#bracket [data-socket]")].find((each) => each.dataset.socket === socket);
+  return node?.dataset.category as SocketCategory | undefined;
+}
+
+document.addEventListener("dragend", releaseEdit);
+document.addEventListener("pointermove", releaseEdit);
 document.addEventListener("dragover", (event) => {
   const types = event.dataTransfer?.types ?? [];
   const onTarget = (event.target as HTMLElement).closest(".node.socket.target");
@@ -480,9 +525,12 @@ document.addEventListener("drop", (event) => {
     void load(transfer.files);
     return;
   }
-  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target");
+  const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target")?.dataset.socket;
   const part = transfer.getData("text/x-mblint-part");
-  if (socket && takes(entries, part, socket.dataset.category as SocketCategory)) install(socket.dataset.socket!, part);
+  if (socket === undefined) return;
+  settleEdit();
+  const category = categoryOf(socket);
+  if (category !== undefined && takes(entries, part, category)) install(socket, part);
 });
 
 $<HTMLInputElement>("file").addEventListener("change", (event) => {
