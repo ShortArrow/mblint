@@ -312,11 +312,6 @@ function showRefusal(reason: string | null): void {
   code?.mark(reason);
 }
 
-/** Keeps an edit still waiting in the editor from being taken until it is settled. */
-function holdEdit(): void {
-  clearTimeout(pendingEdit);
-}
-
 /** Takes the editor's text as the file being edited after a quarter of a second without another edit. */
 function scheduleEdit(): void {
   clearTimeout(pendingEdit);
@@ -466,7 +461,7 @@ document.addEventListener("click", (event) => {
 
 /**
  * Selects the part being dragged and marks the sockets that take it, leaving the part's own element in place: Firefox and
- * WebKit give up a drag whose element is redrawn. For the same reason an edit still waiting is held while the drag lasts.
+ * WebKit give up a drag whose element is redrawn.
  */
 function selectDragged(part: HTMLElement): void {
   selected = part.dataset.part!;
@@ -478,11 +473,9 @@ document.addEventListener("dragstart", (event) => {
   const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]");
   if (part && event.dataTransfer) {
     selectDragged(part);
-    holdEdit();
     event.dataTransfer.setData("text/x-mblint-part", part.dataset.part!);
   }
 });
-document.addEventListener("dragend", settleEdit);
 document.addEventListener("dragover", (event) => {
   const types = event.dataTransfer?.types ?? [];
   const onTarget = (event.target as HTMLElement).closest(".node.socket.target");
