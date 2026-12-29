@@ -14,7 +14,8 @@
       }
     },
     "schema_version": {
-      "type": "string"
+      "type": "string",
+      "const": "2.0.0"
     },
     "vendor": {
       "type": "string"

@@ -48,3 +48,9 @@ pub(crate) fn refused_version(source: &str) -> Option<String> {
     let found = table.get("schema_version")?.as_str()?;
     (found != SCHEMA_VERSION).then(|| other_version(found))
 }
+
+/// The JSON Schema of `schema_version`: the one string [`SCHEMA_VERSION`].
+#[cfg(feature = "schemars")]
+pub(crate) fn schema_version_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+    schemars::json_schema!({ "type": "string", "const": SCHEMA_VERSION })
+}

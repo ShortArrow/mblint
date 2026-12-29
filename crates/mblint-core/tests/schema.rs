@@ -22,3 +22,20 @@ fn export_schemas() {
     export::<Device>("device");
     export::<Rig>("rig");
 }
+
+#[test]
+fn given_the_exported_schemas_then_each_allows_for_schema_version_only_the_value_the_parser_reads()
+{
+    let rig = |version: &str| {
+        format!("schema_version = \"{version}\"\nname = \"x\"\nboard = \"b.toml\"\n")
+    };
+    for schema in [schema_for!(Board), schema_for!(Device), schema_for!(Rig)] {
+        let schema = serde_json::to_value(&schema).unwrap();
+        let version = schema["properties"]["schema_version"]["const"]
+            .as_str()
+            .expect("schema_version has a const");
+
+        assert!(Rig::from_toml(&rig(version)).is_ok(), "{version}");
+        assert!(Rig::from_toml(&rig(&format!("{version}0"))).is_err());
+    }
+}

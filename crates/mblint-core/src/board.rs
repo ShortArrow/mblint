@@ -17,6 +17,10 @@ use crate::protocol::Protocol;
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Board {
     #[serde(deserialize_with = "crate::parse::schema_version")]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::parse::schema_version_schema")
+    )]
     pub schema_version: String,
     pub vendor: String,
     pub model: String,
