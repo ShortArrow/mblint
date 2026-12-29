@@ -223,15 +223,33 @@ async function load(fileList: FileList | File[]): Promise<void> {
   add(loaded, true);
 }
 
+/** Whether a file that `catalog` read as `earlier` is kept when the file loaded in its place is read as `later`. */
+function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean {
+  return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
+}
+
+/** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
+function readingFault(entry: CatalogEntry): string {
+  return entry.kind === "invalid" ? entry.message : "";
+}
+
 /**
  * Adds `loaded` under `local/`, each file taking the effect of its kind, and shows the change,
+ * keeping a file that can be read when the file loaded in its place cannot,
  * offering the steps for publishing a rig when `offer` is set and a rig was applied.
  */
 function add(loaded: Loaded[], offer = false): void {
   let applied = false;
+  const before = { files, entries };
   files = addLoaded(files, loaded);
   entries = catalog(files);
-  for (const { name } of loaded) {
+  const kept = loaded.filter(({ name }) => isKept(before.entries[`local/${name}`], entries[`local/${name}`]!));
+  for (const { name } of kept) notices.push(`${name}: ${readingFault(entries[`local/${name}`]!)}; the file loaded before is kept`);
+  if (kept.length) {
+    files = { ...files, ...Object.fromEntries(kept.map(({ name }) => [`local/${name}`, before.files[`local/${name}`]!])) };
+    entries = catalog(files);
+  }
+  for (const { name } of loaded.filter((file) => !kept.includes(file))) {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
       notices.push(`${name}: ${entry.message}`);
