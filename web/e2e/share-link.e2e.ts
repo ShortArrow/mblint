@@ -9,15 +9,15 @@ function rig(name: string, board: string): string {
   return `schema_version = "2.0.0"\nname = "${name}"\nboard = "${board}"\n\n[bindings]\n`;
 }
 
-/** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding `RIGS` on `main`. */
-async function serveRepository(page: Page): Promise<void> {
+/** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding `held` on `main`. */
+async function serveRepository(page: Page, held: Record<string, string> = RIGS): Promise<void> {
   await page.route("https://api.github.com/repos/acme/rigs", (route) => route.fulfill({ json: { default_branch: "main" } }));
   await page.route("https://api.github.com/repos/acme/rigs/git/trees/main?recursive=1", (route) =>
     route.fulfill({
-      json: { truncated: false, tree: Object.entries(RIGS).map(([path, text]) => ({ path, type: "blob", size: text.length })) },
+      json: { truncated: false, tree: Object.entries(held).map(([path, text]) => ({ path, type: "blob", size: text.length })) },
     }),
   );
-  for (const [path, text] of Object.entries(RIGS)) {
+  for (const [path, text] of Object.entries(held)) {
     await page.route(`https://raw.githubusercontent.com/acme/rigs/main/${path}`, (route) => route.fulfill({ body: text }));
   }
 }
