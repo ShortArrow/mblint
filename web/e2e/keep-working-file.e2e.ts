@@ -62,9 +62,10 @@ test("given a card made on the page, when a file of its name that cannot be read
 
   await load(page, "new-card.toml", 'schema_version = "9.9.9"\n');
 
-  await expect(page.locator("#notices .notice")).toHaveText([kept("new-card.toml")]);
-  await expect(card).toContainText("New card");
+  await expect(page.locator("#notices .notice")).toHaveCount(1);
   await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+  await expect(card).toContainText("New card");
+  await expect(page.locator("#notices .notice")).toHaveText([kept("new-card.toml")]);
 });
 
 test("given a loaded board in use, when a file of its name that is not TOML is loaded, then the board stays and the notice ends by saying the earlier file is kept", async ({
