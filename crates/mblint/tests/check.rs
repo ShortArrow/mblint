@@ -99,7 +99,10 @@ fn given_a_rig_of_another_schema_version_when_checked_then_it_exits_2_naming_the
 
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr.contains("rigs/older_version.toml"), "{stderr}");
-    assert!(stderr.contains("1.0.0"), "{stderr}");
+    assert!(
+        stderr.contains(r#"schema_version is "1.0.0"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
     assert!(output.stdout.is_empty());
 }
 
@@ -111,7 +114,10 @@ fn given_a_rig_naming_a_device_of_another_schema_version_when_checked_then_it_ex
 
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr.contains("devices/older_card.toml"), "{stderr}");
-    assert!(stderr.contains("1.0.0"), "{stderr}");
+    assert!(
+        stderr.contains(r#"schema_version is "1.0.0"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
     assert!(output.stdout.is_empty());
 }
 

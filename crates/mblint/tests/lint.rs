@@ -64,7 +64,10 @@ fn given_a_board_of_another_schema_version_when_linted_then_it_exits_2_naming_th
         stderr.contains("boards/test/newer_version.toml"),
         "{stderr}"
     );
-    assert!(stderr.contains("9.9.9"), "{stderr}");
+    assert!(
+        stderr.contains(r#"schema_version is "9.9.9"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
     assert!(output.stdout.is_empty());
 }
 
