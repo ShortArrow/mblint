@@ -183,17 +183,15 @@ fn file_that_is_none_of_them_says_why_not_each() {
 }
 
 #[test]
-fn given_a_file_of_another_schema_version_when_catalogued_then_it_is_invalid_and_says_the_version_for_each_kind()
+fn given_a_file_of_another_schema_version_when_catalogued_then_its_whole_message_is_the_two_versions_once()
  {
     for source in [BOARD, CARD, RIG] {
         let entry = entry(&source.replace("2.0.0", "1.0.0"));
-        let message = entry["message"].as_str().expect("a message");
 
         assert_eq!(entry["kind"], "invalid");
         assert_eq!(
-            message.matches("schema_version is \"1.0.0\"").count(),
-            3,
-            "{message}"
+            entry["message"],
+            r#"schema_version is "1.0.0"; mblint reads "2.0.0""#
         );
     }
 }

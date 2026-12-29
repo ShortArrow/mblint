@@ -32,8 +32,19 @@ where
     if version == SCHEMA_VERSION {
         Ok(version)
     } else {
-        Err(serde::de::Error::custom(format!(
-            "schema_version is \"{version}\"; mblint reads \"{SCHEMA_VERSION}\""
-        )))
+        Err(serde::de::Error::custom(other_version(&version)))
     }
+}
+
+/// What a file whose `schema_version` is `found` is told.
+fn other_version(found: &str) -> String {
+    format!("schema_version is \"{found}\"; mblint reads \"{SCHEMA_VERSION}\"")
+}
+
+/// What a file is told for its `schema_version` alone: the message, when `source` is TOML whose
+/// `schema_version` is a string other than [`SCHEMA_VERSION`].
+pub(crate) fn refused_version(source: &str) -> Option<String> {
+    let table: toml::Table = toml::from_str(source).ok()?;
+    let found = table.get("schema_version")?.as_str()?;
+    (found != SCHEMA_VERSION).then(|| other_version(found))
 }

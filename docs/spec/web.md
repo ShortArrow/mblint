@@ -51,7 +51,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `board` | `vendor` and `model` of the board |
 | `device` | `name` and `type` of the device; `interface`, the device's own link, or `null` for an adapter or a display; `socket_category`, the category of the board socket it is installed in |
 | `rig` | `name` of the rig, `board`, the path of its board, and `bindings`, the device path installed in each socket path |
-| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig |
+| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig. For a file whose `schema_version` is a string other than the one mblint reads, it says only that value and the one mblint reads |
 
 `socket_category` is `pcie_slot` for a card, `m2_slot` for an M.2 module, `usb_c` for a display, and `usb_c` or `usb_a` for an adapter, after its upstream connector.
 
