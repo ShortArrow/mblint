@@ -244,7 +244,7 @@ function add(loaded: Loaded[], offer = false): void {
   files = addLoaded(files, loaded);
   entries = catalog(files);
   const kept = loaded.filter(({ name }) => isKept(before.entries[`local/${name}`], entries[`local/${name}`]!));
-  for (const { name } of kept) notices.push(`${name}: ${readingFault(entries[`local/${name}`]!)}; the file loaded before is kept`);
+  for (const { name } of kept) notices.push(`${name}: ${readingFault(entries[`local/${name}`]!)}; the earlier file is kept`);
   if (kept.length) {
     files = { ...files, ...Object.fromEntries(kept.map(({ name }) => [`local/${name}`, before.files[`local/${name}`]!])) };
     entries = catalog(files);
