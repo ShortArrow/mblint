@@ -225,7 +225,7 @@ async function load(fileList: FileList | File[]): Promise<void> {
 
 /** Whether a file that `catalog` read as `earlier` is kept when the file loaded in its place is read as `later`. */
 function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean {
-  return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
+  return earlier !== undefined && earlier.kind !== "invalid";
 }
 
 /** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
