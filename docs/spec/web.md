@@ -51,7 +51,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `board` | `vendor` and `model` of the board |
 | `device` | `name` and `type` of the device; `interface`, the device's own link, or `null` for an adapter or a display; `socket_category`, the category of the board socket it is installed in |
 | `rig` | `name` of the rig, `board`, the path of its board, and `bindings`, the device path installed in each socket path |
-| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig |
+| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig. For a file whose `schema_version` is a string other than the one mblint reads, it says only that value and the one mblint reads |
 
 `socket_category` is `pcie_slot` for a card, `m2_slot` for an M.2 module, `usb_c` for a display, and `usb_c` or `usb_a` for an adapter, after its upstream connector.
 
@@ -118,7 +118,7 @@ The rig being built is exported as a zip archive that unpacks into a data root: 
 
 A control on each board, part and rig in the lists opens its file in an editor beside the bracket, as text. Each edit replaces the file's text in `files` under its path, and the page evaluates the change as it evaluates any other. A text longer than 1 MiB, or one that `catalog` cannot read, is not taken: the page says why, with the line at fault when there is one, and the bracket and the report keep what they last showed. An edited file is saved as a download of that file, or with the rig in the exported archive; otherwise its edits last only while the page is open.
 
-The editor colours the text as TOML. It offers to complete the key being typed with the keys a board, a device or a rig may hold at that place, and the value after `=` with the values its field may take when those are listed, such as the categories of a socket. When a text is not taken, the editor marks the line at fault.
+The editor colours the text as TOML. It offers to complete the key being typed with the keys a board, a device or a rig may hold at that place, and the value after `=` with the values its field may take when those are listed, such as the categories of a socket. When a text is not taken, the editor marks the line at fault when the reason gives one; when `schema_version` is a string other than the one mblint reads, the reason gives none.
 
 While a rig is open in the editor, it is the rig being built. It is applied when it is opened and whenever an edit to it is taken. Each change the page makes to the rig being built, placing or removing a part, clearing the rig or choosing another board, is written into the rig's text with `rebind` and shown in the editor. A binding the change leaves alone keeps the path the rig names, including one whose file was not loaded; a new path is written as its path in `files`, without the prefix `github/<owner>/<repo>/` when the rig and the file come from the same repository. While the text of the rig in the editor is not taken, the page makes none of these changes, so that the text typed is kept, and says that the change was not applied.
 

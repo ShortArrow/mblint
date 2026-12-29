@@ -5,7 +5,7 @@ export const MAX_EDIT_BYTES = 1024 * 1024;
 
 /**
  * `files` with `text` as the file at `path`, or why `text` is not taken: it is longer than
- * `MAX_EDIT_BYTES`, or `catalog` cannot read it, in which case its message names the line at fault.
+ * `MAX_EDIT_BYTES`, or `catalog` cannot read it, in which case the reason is its message.
  */
 export function edit(files: Files, path: string, text: string): { files: Files } | { refused: string } {
   if (new TextEncoder().encode(text).length > MAX_EDIT_BYTES) return { refused: "The text is longer than 1 MiB." };

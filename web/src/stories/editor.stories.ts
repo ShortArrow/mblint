@@ -45,6 +45,6 @@ type Story = StoryObj<Args>;
 
 export const Highlighting: Story = {};
 
-export const Fault: Story = { args: { fault: "TOML parse error at line 4, column 9" } };
+export const Fault: Story = { args: { fault: "not a board: TOML parse error at line 4, column 9" } };
 
 export const Completion: Story = { args: { text: 'schema_version = "2.0.0"\nname = "desk"\nbo', complete: true } };
