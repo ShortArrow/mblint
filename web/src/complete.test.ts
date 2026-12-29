@@ -59,6 +59,14 @@ describe("complete", () => {
     expect(complete(board, doc, doc.length)?.from).toBe(doc.length - 3);
   });
 
+  it("offers the one schema version, in place of what is typed of it, a period included", () => {
+    const doc = 'schema_version = "2.';
+
+    expect(complete(rig, doc, doc.length)).toEqual({ from: doc.indexOf('"'), options: [{ label: '"2.0.0"' }] });
+    expect(offered(board, "schema_version = |")).toEqual(['"2.0.0"']);
+    expect(offered(device, "schema_version = |")).toEqual(['"2.0.0"']);
+  });
+
   it("offers nothing inside a table header, an inline table or a key it does not know", () => {
     expect(offered(board, "[nod|")).toEqual([]);
     expect(offered(board, "[nodes.x]\nwhen = { |")).toEqual([]);

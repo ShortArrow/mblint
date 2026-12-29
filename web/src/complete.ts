@@ -155,7 +155,7 @@ export function complete(schema: object, doc: string, pos: number): { from: numb
   const inArray = value.trimStart().startsWith("[");
   const field = child(root, at, key, fixed, inArray);
   if (field === undefined) return null;
-  const word = /"?[\w-]*$/.exec(value)![0];
+  const word = /"?[\w.-]*$/.exec(value)![0];
   return { from: pos - word.length, options: values(root, field).map((label) => ({ label })) };
 }
 
