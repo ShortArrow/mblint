@@ -50,6 +50,35 @@ test("an address naming no rig of the folder reports the path and applies no rig
   await expect(page.locator("[data-board].selected")).toHaveAttribute("data-board", opened!);
 });
 
+test("an address naming no rig of a folder holding one rig applies no rig and names none", async ({ page }) => {
+  await serveRepository(page, { "rigs/b.toml": rig("b", STEEL) });
+  await page.goto("/");
+  const opened = await page.locator("[data-board].selected").getAttribute("data-board");
+  expect(opened).not.toBe(STEEL);
+
+  await page.goto("/?github=acme/rigs&rig=rigs/c.toml");
+
+  await expect(page.locator("#notices")).toContainText("rigs/c.toml: the folder holds no rig at this path");
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).not.toHaveClass(/selected/);
+  await expect(page.locator("[data-board].selected")).toHaveAttribute("data-board", opened!);
+  expect(query(page)).toEqual({ github: "acme/rigs" });
+});
+
+test("an address naming a rig that cannot be read applies no rig, though the folder holds one other", async ({ page }) => {
+  const later = rig("a", TAICHI).replace("2.0.0", "9.9.9");
+  await serveRepository(page, { "rigs/a.toml": later, "rigs/b.toml": rig("b", STEEL) });
+  await page.goto("/");
+  const opened = await page.locator("[data-board].selected").getAttribute("data-board");
+  expect(opened).not.toBe(STEEL);
+
+  await page.goto("/?github=acme/rigs&rig=rigs/a.toml");
+
+  await expect(page.locator("#notices")).toContainText("rigs/a.toml: the folder holds no rig at this path");
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).not.toHaveClass(/selected/);
+  await expect(page.locator("[data-board].selected")).toHaveAttribute("data-board", opened!);
+  expect(query(page)).toEqual({ github: "acme/rigs" });
+});
+
 test("loading a folder by the control names it in the page's address without a new history entry", async ({ page }) => {
   await page.goto("/");
   const entries = await page.evaluate(() => history.length);
