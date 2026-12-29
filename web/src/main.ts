@@ -257,9 +257,8 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
   const own = Object.keys(loaded).map((path) => [path, entries[path]!] as const);
-  for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
-  if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
+  if (lone && repositoryRigs.length === 9) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
   if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
   else render();
 }
@@ -665,7 +664,7 @@ async function openLink(): Promise<void> {
   else if (named.rig !== null) {
     const path = repositoryRoot(named.address) + named.rig;
     const entry = entries[path];
-    if (entry?.kind === "rig") applyRig(path, entry);
+    if (entry?.kind === "rig" && path === "") applyRig(path, entry);
     else notices = [...notices, `${named.rig}: the folder holds no rig at this path`];
   }
   render();
