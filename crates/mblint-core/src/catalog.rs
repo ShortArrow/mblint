@@ -49,9 +49,6 @@ pub fn catalog(files: &BTreeMap<String, String>) -> BTreeMap<String, Entry> {
 /// Invalid if `source` carries another `schema_version`; else a board if it parses as one, else
 /// a device, else a rig, else invalid.
 fn entry(source: &str) -> Entry {
-    if let Some(message) = crate::parse::refused_version(source) {
-        return Entry::Invalid { message };
-    }
     let board = match Board::from_toml(source) {
         Ok(board) => {
             return Entry::Board {

@@ -43,6 +43,7 @@ fn other_version(found: &str) -> String {
 
 /// What a file is told for its `schema_version` alone: the message, when `source` is TOML whose
 /// `schema_version` is a string other than [`SCHEMA_VERSION`].
+#[allow(dead_code)]
 pub(crate) fn refused_version(source: &str) -> Option<String> {
     let table: toml::Table = toml::from_str(source).ok()?;
     let found = table.get("schema_version")?.as_str()?;
