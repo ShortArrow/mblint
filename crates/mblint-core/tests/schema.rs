@@ -1,5 +1,6 @@
 //! Writes the JSON Schemas of the board, device and rig files to `web/src/report/`, from which the
-//! page's editor offers keys and values. CI fails when the files committed there differ.
+//! page's editor offers keys and values. CI fails when the files committed there differ. CI runs
+//! the tests here whose names hold `export_schemas`.
 #![cfg(feature = "schemars")]
 
 use std::path::Path;
@@ -24,8 +25,7 @@ fn export_schemas() {
 }
 
 #[test]
-fn given_the_exported_schemas_then_each_allows_for_schema_version_only_the_value_the_parser_reads()
-{
+fn export_schemas_allow_for_schema_version_only_the_value_the_parser_reads() {
     let rig = |version: &str| {
         format!("schema_version = \"{version}\"\nname = \"x\"\nboard = \"b.toml\"\n")
     };
