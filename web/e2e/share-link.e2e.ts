@@ -73,10 +73,43 @@ test("an address naming a rig that cannot be read applies no rig, though the fol
 
   await page.goto("/?github=acme/rigs&rig=rigs/a.toml");
 
+  await expect(page.locator("#notices")).toContainText('github/acme/rigs/rigs/a.toml: schema_version is "9.9.9"; mblint reads "2.0.0"');
   await expect(page.locator("#notices")).toContainText("rigs/a.toml: the folder holds no rig at this path");
   await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).not.toHaveClass(/selected/);
   await expect(page.locator("[data-board].selected")).toHaveAttribute("data-board", opened!);
   expect(query(page)).toEqual({ github: "acme/rigs" });
+});
+
+test("an address naming a folder that holds one rig, and no rig, applies that rig and names it", async ({ page }) => {
+  await serveRepository(page, { "rigs/b.toml": rig("b", STEEL) });
+
+  await page.goto("/?github=acme/rigs");
+
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator(`[data-board="${STEEL}"]`)).toHaveClass(/selected/);
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs", rig: "rigs/b.toml" });
+});
+
+test("an address naming the only rig of a folder applies it", async ({ page }) => {
+  await serveRepository(page, { "rigs/b.toml": rig("b", STEEL) });
+
+  await page.goto("/?github=acme/rigs&rig=rigs/b.toml");
+
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator(`[data-board="${STEEL}"]`)).toHaveClass(/selected/);
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs", rig: "rigs/b.toml" });
+});
+
+test("loading by the control a folder that holds one rig applies that rig", async ({ page }) => {
+  await serveRepository(page, { "rigs/b.toml": rig("b", STEEL) });
+  await page.goto("/");
+
+  await page.locator("#github-open").click();
+  await page.locator("#github-address").fill("https://github.com/acme/rigs");
+  await page.locator("#github-load").click();
+
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/b.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator(`[data-board="${STEEL}"]`)).toHaveClass(/selected/);
 });
 
 test("loading a folder by the control names it in the page's address without a new history entry", async ({ page }) => {
