@@ -244,7 +244,8 @@ function add(loaded: Loaded[], offer = false): void {
   files = addLoaded(files, loaded);
   entries = catalog(files);
   const kept = loaded.filter(({ name }) => isKept(before.entries[`local/${name}`], entries[`local/${name}`]!));
-  for (const { name } of kept) notices.push(`${name}: ${readingFault(entries[`local/${name}`]!)}; the earlier file is kept`);
+  const keptNotices = kept.map(({ name }) => `${name}: ${readingFault(entries[`local/${name}`]!)}; the earlier file is kept`);
+  notices.push(...keptNotices);
   if (kept.length) {
     files = { ...files, ...Object.fromEntries(kept.map(({ name }) => [`local/${name}`, before.files[`local/${name}`]!])) };
     entries = catalog(files);
@@ -262,7 +263,7 @@ function add(loaded: Loaded[], offer = false): void {
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
-  if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing);
+  if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
 }
 
@@ -319,8 +320,9 @@ function loadCode(): Promise<CodeEditor> {
 /**
  * Opens the file at `path` in the editor, loading the editor the first time, or closes it when
  * `path` is null. Of the calls made while the editor loads, the last one decides what is open.
+ * Opening a rig applies it and leaves `standing` as the only notices.
  */
-async function openEditor(path: string | null): Promise<void> {
+async function openEditor(path: string | null, standing: string[] = []): Promise<void> {
   const opening = ++openings;
   if (path !== null && code === null) code = await loadCode();
   if (opening !== openings) return;
@@ -332,7 +334,7 @@ async function openEditor(path: string | null): Promise<void> {
   showRefusal(null);
   const rig = openRig();
   if (rig !== null) {
-    notices = [];
+    notices = [...standing];
     applyRig(...rig);
   }
   render();
