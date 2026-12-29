@@ -262,7 +262,7 @@ function add(loaded: Loaded[], offer = false): void {
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
-  if (loaded.some(({ name }) => `local/${name}` === editing)) void openEditor(editing);
+  if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing);
   else render();
 }
 
