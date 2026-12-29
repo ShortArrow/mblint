@@ -97,8 +97,9 @@ test("given a loaded rig open in the editor with text typed into it, when a file
 
   await load(page, "mine-rig.toml", rig.replace("2.0.0", "9.9.9"));
 
-  await expect(page.locator("#notices")).toContainText(kept("mine-rig.toml"));
+  await expect(page.locator('[data-rig="local/mine-rig.toml"]')).toBeVisible();
   await expect(page.locator("#editor .cm-content")).toContainText("typed = = here");
+  await expect(page.locator("#notices")).toContainText(kept("mine-rig.toml"));
 });
 
 test("given a loaded board and a loaded rig open in the editor, when one load holds an unreadable file of the board's name and a readable file of the rig's, then the notice that the board is kept is shown", async ({
