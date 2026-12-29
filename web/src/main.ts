@@ -250,16 +250,16 @@ function add(loaded: Loaded[], offer = false): void {
 
 /**
  * Adds the files `loaded` from the repository whose prefix is `root` in place of those loaded from
- * it before, applying its rig when it holds exactly one, and shows the change.
+ * it before, applying its rig when it holds exactly one and `lone` is true, and shows the change.
  */
-function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[]): void {
+function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
   files = withRepository(files, root, loaded);
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
   const own = Object.keys(loaded).map((path) => [path, entries[path]!] as const);
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
-  if (repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
+  if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
   if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
   else render();
 }
@@ -634,14 +634,17 @@ function showLink(rig: string | null): void {
   history.replaceState(history.state, "", writeLink(link.address, rig));
 }
 
-/** Loads the folder `at` from GitHub and names it in the page's address; why it was not loaded, or null. */
-async function loadFolder(at: Address): Promise<string | null> {
+/**
+ * Loads the folder `at` from GitHub and names it in the page's address, applying its rig when it
+ * holds exactly one unless `lone` is false; why it was not loaded, or null.
+ */
+async function loadFolder(at: Address, lone = true): Promise<string | null> {
   try {
     const root = await fetchRoot(at, (url) => fetch(url));
     if ("refused" in root) return root.refused;
     link = { address: at, rig: null };
     showLink(null);
-    addRepository(repositoryRoot(at), root.files, root.skipped);
+    addRepository(repositoryRoot(at), root.files, root.skipped, lone);
     return null;
   } catch {
     return "GitHub could not be reached.";
@@ -657,7 +660,7 @@ async function openLink(): Promise<void> {
     render();
     return;
   }
-  const refused = await loadFolder(named.address);
+  const refused = await loadFolder(named.address, named.rig === null);
   if (refused !== null) notices = [...notices, refused];
   else if (named.rig !== null) {
     const path = repositoryRoot(named.address) + named.rig;
