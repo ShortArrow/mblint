@@ -74,6 +74,11 @@ describe("faultPosition", () => {
     });
   });
 
+  it("is null for a message that only quotes text looking like a position", () => {
+    expect(faultPosition('schema_version is "at line 3, column 1"; mblint reads "2.0.0"')).toBeNull();
+    expect(faultPosition('schema_version is "not a board: TOML parse error at line 0, column 1"; mblint reads "2.0.0"')).toBeNull();
+  });
+
   it("is null for a message naming no line", () => {
     expect(faultPosition("The text is longer than 1 MiB.")).toBeNull();
   });
