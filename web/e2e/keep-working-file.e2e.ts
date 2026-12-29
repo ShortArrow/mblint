@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 
+const STEEL = "boards/asrock/z890_steel_legend_wifi.toml";
 const BOARD = new URL("../../data/boards/asrock/z890_steel_legend_wifi.toml", import.meta.url);
+
+/** The notice for a file named `name` of schema version 9.9.9 that did not replace the earlier file of its name. */
+function kept(name: string): string {
+  return `${name}: schema_version is "9.9.9"; mblint reads "2.0.0"; the earlier file is kept`;
+}
 
 /** Loads into the page a file named `name` holding `text`, as the file control does. */
 async function load(page: Page, name: string, text: string): Promise<void> {
@@ -18,13 +24,44 @@ test("given a loaded board in use, when a file of its name that cannot be read i
   await expect(board).toHaveClass(/selected/);
   await expect(board).toContainText("Mine");
 
-  await load(page, "mine.toml", 'schema_version = "2.0.0"\nvendor =\n');
+  await load(page, "mine.toml", mine.replace('schema_version = "2.0.0"', 'schema_version = "9.9.9"'));
 
   await expect(page.locator("#notices .notice")).toHaveCount(1);
   await expect(board).toHaveClass(/selected/);
   await expect(board).toContainText("Mine");
-  await expect(page.locator("#notices")).toContainText("mine.toml: ");
-  await expect(page.locator("#notices")).toContainText("the file loaded before is kept");
+  await expect(page.locator("#notices .notice")).toHaveText([kept("mine.toml")]);
+});
+
+test("given a loaded rig open in the editor, when a file of its name that cannot be read is loaded, then the notice that the earlier file is kept is shown", async ({
+  page,
+}) => {
+  const rig = `schema_version = "2.0.0"\nname = "Mine"\nboard = "${STEEL}"\n\n[bindings]\n`;
+  await page.goto("/");
+  await load(page, "mine-rig.toml", rig);
+  await page.locator('[data-edit="local/mine-rig.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/mine-rig.toml");
+
+  await load(page, "mine-rig.toml", rig.replace("2.0.0", "9.9.9"));
+
+  await expect(page.locator("#notices .notice")).toHaveText([kept("mine-rig.toml")]);
+  await expect(page.locator('[data-rig="local/mine-rig.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator(`[data-board="${STEEL}"]`)).toHaveClass(/selected/);
+});
+
+test("given a card made on the page, when a file of its name that cannot be read is loaded, then the card stays in the parts and a notice says so", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await page.locator("#editor-close").click();
+  const card = page.locator('[data-part="local/new-card.toml"]');
+  await expect(card).toContainText("New card");
+
+  await load(page, "new-card.toml", 'schema_version = "9.9.9"\n');
+
+  await expect(page.locator("#notices .notice")).toHaveText([kept("new-card.toml")]);
+  await expect(card).toContainText("New card");
 });
 
 test("given a loaded board in use, when a readable file of its name is loaded, then it replaces the earlier file", async ({ page }) => {
@@ -38,4 +75,5 @@ test("given a loaded board in use, when a readable file of its name is loaded, t
 
   await expect(board).toHaveClass(/selected/);
   await expect(board).toContainText("Mine, revised");
+  await expect(page.locator("#notices .notice")).toHaveCount(0);
 });
