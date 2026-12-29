@@ -20,10 +20,11 @@ test("given a loaded board in use, when a file of its name that cannot be read i
 
   await load(page, "mine.toml", 'schema_version = "2.0.0"\nvendor =\n');
 
-  await expect(page.locator("#notices")).toContainText("mine.toml: ");
-  await expect(page.locator("#notices")).toContainText("the file loaded before is kept");
+  await expect(page.locator("#notices .notice")).toHaveCount(1);
   await expect(board).toHaveClass(/selected/);
   await expect(board).toContainText("Mine");
+  await expect(page.locator("#notices")).toContainText("mine.toml: ");
+  await expect(page.locator("#notices")).toContainText("the file loaded before is kept");
 });
 
 test("given a loaded board in use, when a readable file of its name is loaded, then it replaces the earlier file", async ({ page }) => {
