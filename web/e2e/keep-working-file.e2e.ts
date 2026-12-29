@@ -48,6 +48,22 @@ test("given a loaded rig open in the editor, when a file of its name that cannot
   await expect(page.locator(`[data-board="${STEEL}"]`)).toHaveClass(/selected/);
 });
 
+test("given a card made on the page, when a file of its name that cannot be read is loaded, then the card stays in the parts and a notice says so", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await page.locator("#editor-close").click();
+  const card = page.locator('[data-part="local/new-card.toml"]');
+  await expect(card).toContainText("New card");
+
+  await load(page, "new-card.toml", 'schema_version = "9.9.9"\n');
+
+  await expect(page.locator("#notices .notice")).toHaveText([kept("new-card.toml")]);
+  await expect(card).toContainText("New card");
+});
+
 test("given a loaded board in use, when a readable file of its name is loaded, then it replaces the earlier file", async ({ page }) => {
   const mine = (await readFile(BOARD, "utf8")).replace('model = "Z890 Steel Legend WiFi"', 'model = "Mine"');
   await page.goto("/");
