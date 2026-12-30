@@ -63,6 +63,7 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   await load(page, "late-card.toml", CARD);
 
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await expect(page.locator("#notices")).toContainText("early.toml names late-card.toml: placed in PCIE2");
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
 });
 
@@ -146,6 +147,7 @@ test("given an open rig that names a device by the name the page keeps for the r
 
   await expect(page.locator('[data-part="local/rig.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+  await expect(page.locator("#notices")).toContainText("early.toml names rig.toml: not placed, the board cannot be laid out with it");
 });
 
 test("given an open rig that names a device not yet loaded and another rig applied since that holds a part in that socket, when the device's file is loaded, then the part in the socket stays", async ({
@@ -161,6 +163,7 @@ test("given an open rig that names a device not yet loaded and another rig appli
 
   await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Held card");
+  await expect(page.locator("#notices")).toContainText("early.toml names late-card.toml: not placed, PCIE2 holds another part");
 });
 
 test("given an open rig that names a device whose file name the page cannot lay out, when a file of that name is loaded, then the bracket stays as it does without a rig open", async ({
@@ -172,4 +175,5 @@ test("given an open rig that names a device whose file name the page cannot lay 
 
   await expect(page.locator('[data-part="local/late:card.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+  await expect(page.locator("#notices")).toContainText("early.toml names late:card.toml: not placed, the board cannot be laid out with it");
 });
