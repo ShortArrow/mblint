@@ -265,8 +265,8 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig, a device in it that the open rig names is placed in the socket the rig names,
- * if the rig names the chosen board, the socket holds nothing and the board can be laid out with the device in it.
+ * When the load chose no board and applied no rig, the devices in it that the open rig names are placed in the sockets the rig names
+ * and that hold nothing, if the rig names the chosen board and the board can be laid out with all of them; otherwise none is placed.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
