@@ -219,13 +219,19 @@ async function load(fileList: FileList | File[]): Promise<void> {
       .map(async (file) => ({ name: file.name, contents: await file.text() })),
   );
   if (chosen.length === 0) return;
+  settleEdit();
   notices = refused.map((file) => `${file.name}: not loaded, as its name is not a plain file name`);
-  add(loaded, true);
+  add(loaded, true, true);
 }
 
 /** Whether a file that `catalog` read as `earlier` is kept when the file loaded in its place is read as `later`. */
 function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean {
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
+}
+
+/** Whether the rig `open` names the chosen board. */
+function namesBoard(open: [string, RigEntry]): boolean {
+  return resolveRig(open[1].board, {}, files, rootOf(open[0])).board === board;
 }
 
 /** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
@@ -237,10 +243,16 @@ function readingFault(entry: CatalogEntry): string {
  * Adds `loaded` under `local/`, each file taking the effect of its kind, and shows the change,
  * keeping a file that can be read when the file loaded in its place cannot,
  * offering the steps for publishing a rig when `offer` is set and a rig was applied.
+ * When `staying`, the editor keeps the file it holds, and the last board in `loaded` is chosen as a board in the list is:
+ * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
+ * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
+ * the open rig is applied in place of that when the board chosen is the one it names.
  */
-function add(loaded: Loaded[], offer = false): void {
+function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
+  let chose = false;
   const before = { files, entries };
+  const guarded = staying && refused && openRig() !== null;
   files = addLoaded(files, loaded);
   entries = catalog(files);
   const kept = loaded.filter(({ name }) => isKept(before.entries[`local/${name}`], entries[`local/${name}`]!));
@@ -250,10 +262,18 @@ function add(loaded: Loaded[], offer = false): void {
     files = { ...files, ...Object.fromEntries(kept.map(({ name }) => [`local/${name}`, before.files[`local/${name}`]!])) };
     entries = catalog(files);
   }
-  for (const { name } of loaded.filter((file) => !kept.includes(file))) {
+  const taken = loaded.filter((file) => !kept.includes(file));
+  const last = taken.filter(({ name }) => entries[`local/${name}`]!.kind === "board").at(-1)?.name;
+  for (const { name } of taken) {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
       notices.push(`${name}: ${entry.message}`);
+    } else if (entry.kind === "board" && staying) {
+      if (name !== last || `local/${name}` === board) continue;
+      chose = true;
+      if (guarded) continue;
+      board = `local/${name}`;
+      bindings = {};
     } else if (entry.kind === "board") {
       board = `local/${name}`;
       bindings = {};
@@ -263,6 +283,11 @@ function add(loaded: Loaded[], offer = false): void {
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
+  if (chose && !applied && !rigTextNotTaken()) {
+    const open = openRig();
+    if (open !== null && namesBoard(open)) applyRig(...open);
+    else writeRig(false);
+  }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
 }
