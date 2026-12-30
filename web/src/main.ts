@@ -229,10 +229,13 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** Whether `loaded` holds the board that the rig `open` names. */
-function suppliesBoard(loaded: Loaded[], open: [string, RigEntry]): boolean {
+/**
+ * Whether `loaded` holds the board that the rig `open` names, which was not a board among the files
+ * that `catalog` read as `earlier`.
+ */
+function suppliesBoard(loaded: Loaded[], earlier: Record<string, CatalogEntry>, open: [string, RigEntry]): boolean {
   const named = resolveRig(open[1].board, {}, files, rootOf(open[0])).board;
-  return entries[named]?.kind === "board" && loaded.some(({ name }) => `local/${name}` === named);
+  return entries[named]?.kind === "board" && earlier[named]?.kind !== "board" && loaded.some(({ name }) => `local/${name}` === named);
 }
 
 /** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
@@ -245,7 +248,7 @@ function readingFault(entry: CatalogEntry): string {
  * keeping a file that can be read when the file loaded in its place cannot,
  * choosing a loaded board other than the chosen one unless the rig open in the editor holds text the page did not take,
  * writing that choice into the open rig, or saying it was not made, when the load applied no rig,
- * and applying the open rig in place of that when the load holds the board it names,
+ * and applying the open rig in place of that when the load supplies the board it names,
  * offering the steps for publishing a rig when `offer` is set and a rig was applied.
  */
 function add(loaded: Loaded[], offer = false): void {
@@ -279,7 +282,7 @@ function add(loaded: Loaded[], offer = false): void {
   if (offer && applied) notices.push(PUBLISH_OFFER);
   if (chose && !applied && !rigTextNotTaken()) {
     const open = openRig();
-    if (open !== null && suppliesBoard(loaded, open)) applyRig(...open);
+    if (open !== null && suppliesBoard(loaded, before.entries, open)) applyRig(...open);
     else writeRig(false);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
