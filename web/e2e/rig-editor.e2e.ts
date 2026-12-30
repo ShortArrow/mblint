@@ -492,3 +492,20 @@ test("given text typed a moment ago in a loaded file, when a file of its name is
   expect(await editorText(page)).not.toContain(typed);
   await expect(page.locator('[data-board="local/mine.toml"]')).toContainText("Revised");
 });
+
+test("given an open rig on a loaded board and another rig applied from the list, when the open rig's board is loaded again, then the open rig is applied and its text keeps the part", async ({
+  page,
+}) => {
+  await loadBoard(page);
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  await page.locator('[data-rig]:not([data-rig^="local/"])').first().click();
+  await expect(page.locator('[data-board="local/mine.toml"]')).not.toHaveClass(/selected/);
+
+  await loadBoard(page, [{ name: "extra.toml", text: "not = [toml" }]);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
