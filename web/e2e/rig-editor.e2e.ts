@@ -396,16 +396,40 @@ test("given a rig on a loaded board with a part placed open in the editor, when 
   expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
 });
 
-test("given a line in the open rig that the page does not take, when a board is created, then the new board is chosen and opens in the editor", async ({
+test("given a rig with a part placed and a line the page does not take, when a board is created, then the board is listed without being chosen and the rig's file keeps its board and the part", async ({
   page,
 }) => {
   await cardAndRig(page);
+  const board = await page.locator(".board-item.selected[data-board]").getAttribute("data-board");
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
   await typeLineNotTaken(page);
 
   await page.locator('[data-new="board"]').click();
 
   await expect(page.locator("#editor-path")).toHaveText("local/new-board.toml");
-  await expect(page.locator('[data-board="local/new-board.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-board="local/new-board.toml"]')).not.toHaveClass(/selected/);
+  await page.locator('[data-edit="local/new-rig.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-rig.toml");
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  expect(await editorText(page)).toContain(`board = "${board}"`);
+});
+
+test("given an open rig that names a board not yet loaded and holds a part, when that board's file is loaded, then the board is chosen and the part is in its socket and in the rig's text", async ({
+  page,
+}) => {
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  const rig = `schema_version = "2.0.0"\nname = "Early"\nboard = "local/mine.toml"\n\n[bindings]\nPCIE1 = "local/new-card.toml"\n`;
+  await page.locator("#file").setInputFiles({ name: "early.toml", mimeType: "application/toml", buffer: Buffer.from(rig) });
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await loadBoard(page);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
 });
 
 test("given a rig with a part placed open in the editor, when another rig and then a board file are loaded together, then the open rig's text is unchanged", async ({
