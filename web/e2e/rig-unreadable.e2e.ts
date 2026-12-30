@@ -84,6 +84,7 @@ test("given an open rig that names a loaded file that cannot be read, when a fil
 
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
 });
 
 const FOLDER_RIG = `schema_version = "2.0.0"\nname = "Folder"\nboard = "${BOARD}"\n\n[bindings]\nPCIE2 = "devices/gpu.toml"\n`;
@@ -162,4 +163,24 @@ test("given an open rig that names a file of a folder that cannot be read, when 
   await loadFolder(page);
 
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+});
+
+test("given an open rig whose binding is under a name every object has, when a part is placed, then the rig's text keeps that line", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${BOARD}"]`).click();
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await load(page, "gpu.toml", CARD);
+  await load(page, "early.toml", RIG.replace('PCIE2 = "local/broken.toml"', 'constructor = "local/gpu.toml"'));
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await page.locator('[data-part="local/new-card.toml"]').click();
+  await page.locator('[data-socket="PCIE1"]').click();
+
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+  expect(await editorText(page)).toMatch(/^constructor = "local\/gpu\.toml"$/m);
 });
