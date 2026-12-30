@@ -229,12 +229,12 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** Whether the rig `open` names a device that the page reads now and did not read in `earlier`. */
-function gainsBinding(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): boolean {
+/** The bindings of the rig `open` to devices that the page reads now and did not read in `earlier`. */
+function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): Record<string, string> {
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
     Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
   const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return devices(files, entries).some(([socket]) => !then.has(socket));
+  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket)));
 }
 
 /** Whether the rig `open` names the chosen board. */
@@ -255,7 +255,8 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig, the open rig is applied if the load holds a device it names.
+ * When the load chose no board and applied no rig, a device in it that the open rig names is placed in the socket the rig names,
+ * if the rig names the chosen board.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -298,7 +299,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (open !== null && gainsBinding(open, before)) applyRig(...open);
+    if (open !== null && namesBoard(open)) bindings = { ...bindings, ...gainedBindings(open, before) };
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
