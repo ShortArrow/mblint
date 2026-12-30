@@ -239,28 +239,35 @@ function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entri
 
 /**
  * Places on `board` each device that the rig `open` names and that the page reads now and did not read in `earlier`,
- * and says for each where it was placed or why it was not: its socket holds another part, or the board cannot be laid out with it.
+ * and says for each where it was placed or why it was not: the board cannot be laid out as it stands, its socket holds
+ * another part, the board cannot be laid out with it, or the board has no such socket.
  */
 function placeLate(board: string, open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): void {
   const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   for (const [socket, path] of Object.entries(gainedBindings(open, earlier))) {
-    if (bindings[socket] === path) continue;
     const placed = { ...bindings, [socket]: path };
-    const held = socket in bindings;
-    const fits = !held && laysOut(board, placed);
-    if (fits) bindings = placed;
-    const outcome = fits ? `placed in ${socket}` : held ? `not placed, ${socket} holds another part` : "not placed, the board cannot be laid out with it";
+    const sockets = laidOut(board, placed);
+    const outcome =
+      laidOut(board, bindings) === null && bindings[socket] !== path
+        ? "not placed, the board cannot be laid out as it stands"
+        : socket in bindings && bindings[socket] !== path
+          ? `not placed, ${socket} holds another part`
+          : sockets === null
+            ? "not placed, the board cannot be laid out with it"
+            : !(socket in sockets)
+              ? `not placed, the board has no socket ${socket}`
+              : `placed in ${socket}`;
+    if (outcome.startsWith("placed")) bindings = placed;
     notices.push(`${last(open[0])} names ${last(path)}: ${outcome}`);
   }
 }
 
-/** Whether `board` can be laid out with `placed` in its sockets. */
-function laysOut(board: string, placed: Record<string, string>): boolean {
+/** The layout of `board` with `placed` in its sockets, or null when it cannot be laid out. */
+function laidOut(board: string, placed: Record<string, string>): Record<string, LayoutNode> | null {
   try {
-    layout({ ...files, [RIG_PATH]: rigToml(board, placed) }, RIG_PATH);
-    return true;
+    return layout({ ...files, [RIG_PATH]: rigToml(board, placed) }, RIG_PATH);
   } catch {
-    return false;
+    return null;
   }
 }
 
