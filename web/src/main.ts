@@ -229,46 +229,12 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** The bindings of the rig `open` to devices that the page reads now and did not read in `earlier`. */
-function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): Record<string, string> {
+/** Whether the rig `open` names a device that the page reads now and did not read in `earlier`. */
+function gainsBinding(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): boolean {
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
     Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
   const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket)));
-}
-
-/**
- * Places on `board` each device that the rig `open` names and that the page reads now and did not read in `earlier`,
- * and says for each where it was placed or why it was not: the board cannot be laid out as it stands, its socket holds
- * another part, the board cannot be laid out with it, or the board has no such socket.
- */
-function placeLate(board: string, open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): void {
-  const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-  for (const [socket, path] of Object.entries(gainedBindings(open, earlier))) {
-    const placed = { ...bindings, [socket]: path };
-    const sockets = laidOut(board, placed);
-    const outcome =
-      laidOut(board, bindings) === null && bindings[socket] !== path
-        ? "not placed, the board cannot be laid out as it stands"
-        : socket in bindings && bindings[socket] !== path
-          ? `not placed, ${socket} holds another part`
-          : sockets === null
-            ? "not placed, the board cannot be laid out with it"
-            : !(socket in sockets)
-              ? `not placed, the board has no socket ${socket}`
-              : `placed in ${socket}`;
-    if (outcome.startsWith("placed")) bindings = placed;
-    notices.push(`${last(open[0])} names ${last(path)}: ${outcome}`);
-  }
-}
-
-/** The layout of `board` with `placed` in its sockets, or null when it cannot be laid out. */
-function laidOut(board: string, placed: Record<string, string>): Record<string, LayoutNode> | null {
-  try {
-    return layout({ ...files, [RIG_PATH]: rigToml(board, placed) }, RIG_PATH);
-  } catch {
-    return null;
-  }
+  return devices(files, entries).some(([socket]) => !then.has(socket));
 }
 
 /** Whether the rig `open` names the chosen board. */
@@ -289,8 +255,7 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig and the open rig names the chosen board, each device in the load that the rig names
- * is placed in the socket the rig names, or the page says why it was not.
+ * When the load chose no board and applied no rig, the open rig is applied if the load holds a device it names.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -333,7 +298,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (board !== null && open !== null && namesBoard(open)) placeLate(board, open, before);
+    if (open !== null && gainsBinding(open, before)) applyRig(...open);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
