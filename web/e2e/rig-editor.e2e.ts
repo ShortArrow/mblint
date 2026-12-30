@@ -288,3 +288,18 @@ test("given text typed a moment ago in a placed part, when the rig is exported, 
 
   expect(archive.toString("latin1")).toContain(typed);
 });
+
+test("given a rig with a part placed open in the editor, when a board file is loaded, then the rig's text names that board and holds no binding", async ({
+  page,
+}) => {
+  const board = await readFile(new URL("../../data/boards/asrock/z890_steel_legend_wifi.toml", import.meta.url), "utf8");
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain("PCIE1");
+
+  await page.locator("#file").setInputFiles({ name: "mine.toml", mimeType: "application/toml", buffer: Buffer.from(board) });
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect.poll(() => editorText(page)).toContain('board = "local/mine.toml"');
+  expect(await editorText(page)).not.toContain("PCIE1");
+});
