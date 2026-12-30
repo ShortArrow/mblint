@@ -3,6 +3,22 @@ import { expect, type Page, test } from "@playwright/test";
 const BOARD = "boards/asrock/z890_steel_legend_wifi.toml";
 const RIG = `schema_version = "2.0.0"\nname = "Early"\nboard = "${BOARD}"\n\n[bindings]\nPCIE2 = "local/broken.toml"\n`;
 
+const CARD = `schema_version = "2.0.0"
+id = "late_card"
+name = "Late card"
+type = "card"
+
+[interface]
+protocol = "pcie"
+generation = 4
+lanes = 4
+
+[physical]
+edge = "x4"
+thickness_slots = 1
+length_mm = 120
+`;
+
 /** The text in the editor. */
 async function editorText(page: Page): Promise<string> {
   return (await page.locator("#editor .cm-content").innerText()).replaceAll(" ", " ");
@@ -44,6 +60,25 @@ test("given an open rig that names a loaded file that cannot be read, when a par
   await page.locator('[data-edit="local/early.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
 
+  await page.locator('[data-part="local/new-card.toml"]').click();
+  await page.locator('[data-socket="PCIE1"]').click();
+
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
+});
+
+test("given an open rig that names a loaded file that cannot be read, when a file of that name that can be read is loaded and another part is placed, then the device is in its socket and the rig's text keeps its line", async ({
+  page,
+}) => {
+  await withUnreadableFile(page);
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await load(page, "early.toml", RIG);
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await load(page, "broken.toml", CARD);
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
   await page.locator('[data-part="local/new-card.toml"]').click();
   await page.locator('[data-socket="PCIE1"]').click();
 

@@ -117,3 +117,23 @@ test("given an open rig that names a device whose file was loaded and could not 
 
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
 });
+
+test("given an open rig that names two devices not yet loaded, when an unreadable file of one name and then the other device's file are loaded, then the bracket stays and the readable device is in its socket", async ({
+  page,
+}) => {
+  const board = "boards/asrock/z890_steel_legend_wifi.toml";
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${board}"]`).click();
+  await load(page, "pair.toml", `schema_version = "2.0.0"\nname = "Pair"\nboard = "${board}"\n\n[bindings]\nPCIE1 = "local/first-card.toml"\nPCIE2 = "local/late-card.toml"\n`);
+  await page.locator('[data-edit="local/pair.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/pair.toml");
+  await load(page, "late-card.toml", "not = [toml");
+  await expect(page.locator("#notices")).toContainText(/late-card\.toml: \S/);
+
+  await load(page, "first-card.toml", CARD);
+
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("Late card");
+  await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
+});
