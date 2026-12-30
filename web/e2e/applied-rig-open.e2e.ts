@@ -79,7 +79,7 @@ test("given an edit to the open rig still waiting, when another rig is applied f
   await expect.poll(() => editorText(page)).toContain("# keep me");
 });
 
-test("given an open rig that holds text the page did not take, when another rig is chosen from the rigs, then it is not applied, the page says the change was not applied, and the text stays", async ({
+test("given an open rig that holds text the page did not take, when another rig is chosen from the rigs and a part is placed, then the editor keeps the open rig and its text", async ({
   page,
 }) => {
   await openRigA(page);
@@ -88,9 +88,12 @@ test("given an open rig that holds text the page did not take, when another rig 
   await page.keyboard.type("\nPCIE3 = ");
 
   await page.locator('[data-rig="local/b.toml"]').click();
+  await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
+  await page.locator('[data-part="local/late-card.toml"]').click();
+  await page.locator('[data-socket="PCIE1"]').click();
 
   await expect(page.locator("#notices")).toContainText("The change was not applied");
   await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
   expect(await editorText(page)).toContain("PCIE3 = ");
-  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
 });
