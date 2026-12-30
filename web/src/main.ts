@@ -234,7 +234,17 @@ function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entri
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
     Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
   const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return Object.fromEntries(devices(files, entries).filter(([socket, path]) => !then.has(socket) && !(socket in bindings) && path !== RIG_PATH));
+  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket) && !(socket in bindings)));
+}
+
+/** Whether `board` can be laid out with `placed` in its sockets. */
+function laysOut(board: string, placed: Record<string, string>): boolean {
+  try {
+    layout({ ...files, [RIG_PATH]: rigToml(board, placed) }, RIG_PATH);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Whether the rig `open` names the chosen board. */
@@ -256,7 +266,7 @@ function readingFault(entry: CatalogEntry): string {
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
  * When the load chose no board and applied no rig, a device in it that the open rig names is placed in the socket the rig names,
- * if the rig names the chosen board and the socket holds nothing.
+ * if the rig names the chosen board, the socket holds nothing and the board can be laid out with the device in it.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -299,7 +309,10 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (open !== null && namesBoard(open)) bindings = { ...bindings, ...gainedBindings(open, before) };
+    if (board !== null && open !== null && namesBoard(open)) {
+      const placed = { ...bindings, ...gainedBindings(open, before) };
+      if (laysOut(board, placed)) bindings = placed;
+    }
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
