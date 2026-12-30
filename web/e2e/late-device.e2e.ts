@@ -162,3 +162,14 @@ test("given an open rig that names a device not yet loaded and another rig appli
   await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Held card");
 });
+
+test("given an open rig that names a device whose file name the page cannot lay out, when a file of that name is loaded, then the bracket stays as it does without a rig open", async ({
+  page,
+}) => {
+  await openEarlyRig(page, "local/late:card.toml");
+
+  await load(page, "late:card.toml", CARD);
+
+  await expect(page.locator('[data-part="local/late:card.toml"]')).toBeVisible();
+  await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+});
