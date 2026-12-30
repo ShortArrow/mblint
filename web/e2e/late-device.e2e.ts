@@ -137,3 +137,24 @@ test("given an open rig that names two devices not yet loaded, when an unreadabl
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
 });
+
+test("given an open rig that names a device not yet loaded and a part chosen to place, when the device's file is loaded and a socket is clicked, then the chosen part is in that socket", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  const board = "boards/asrock/z890_steel_legend_wifi.toml";
+  await page.locator(`[data-board="${board}"]`).click();
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "local/late-card.toml"\n`);
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+  await page.locator('[data-part="local/new-card.toml"]').click();
+
+  await load(page, "late-card.toml", CARD);
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await page.locator('[data-socket="PCIE1"]').click();
+
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+});

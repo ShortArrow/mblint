@@ -38,7 +38,7 @@ async function withUnreadableFile(page: Page): Promise<void> {
   await expect(page.locator("#notices")).toContainText(/broken\.toml: \S/);
 }
 
-test("given a loaded file that cannot be read, when a rig that names it is loaded, then the bracket stays and the page says the rig names a file that cannot be read", async ({
+test("given a loaded file that cannot be read, when a rig that names it is loaded, then the bracket stays and the page says which socket is left empty for a file that cannot be read", async ({
   page,
 }) => {
   await withUnreadableFile(page);
@@ -47,7 +47,7 @@ test("given a loaded file that cannot be read, when a rig that names it is loade
 
   await expect(page.locator('[data-rig="local/early.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
-  await expect(page.locator("#notices")).toContainText("early.toml names files that cannot be read: local/broken.toml");
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: local/broken.toml cannot be read");
 });
 
 test("given an open rig that names a loaded file that cannot be read, when a part is placed, then the rig's text keeps the line that names the file", async ({
@@ -65,6 +65,7 @@ test("given an open rig that names a loaded file that cannot be read, when a par
 
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: local/broken.toml cannot be read");
 });
 
 test("given an open rig that names a loaded file that cannot be read, when a file of that name that can be read is loaded and another part is placed, then the device is in its socket and the rig's text keeps its line", async ({
@@ -109,7 +110,7 @@ async function loadFolder(page: Page): Promise<void> {
   await page.locator("#github-load").click();
 }
 
-test("given a folder whose rig names a file of the folder that cannot be read, and a loaded file of that name, when the rig is applied, then the loaded file is not installed in its place and the page says the rig names a file that cannot be read", async ({
+test("given a folder whose rig names a file of the folder that cannot be read, and a loaded file of that name, when the rig is applied, then the loaded file is not installed in its place and the page says which socket is left empty for a file that cannot be read", async ({
   page,
 }) => {
   await serveRepository(page, { "devices/gpu.toml": "not = [toml", "rigs/folder.toml": FOLDER_RIG });
@@ -119,7 +120,7 @@ test("given a folder whose rig names a file of the folder that cannot be read, a
 
   await loadFolder(page);
 
-  await expect(page.locator("#notices")).toContainText("folder.toml names files that cannot be read: devices/gpu.toml");
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: github/acme/rigs/devices/gpu.toml cannot be read");
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
 });
@@ -131,7 +132,7 @@ test("given an open rig of a folder that names a file of the folder that cannot 
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
   await loadFolder(page);
-  await expect(page.locator("#notices")).toContainText("folder.toml names files that cannot be read: devices/gpu.toml");
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: github/acme/rigs/devices/gpu.toml cannot be read");
   await page.locator('[data-edit="github/acme/rigs/rigs/folder.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("github/acme/rigs/rigs/folder.toml");
   await load(page, "gpu.toml", CARD);
@@ -185,7 +186,7 @@ test("given an open rig whose binding is under a name every object has, when a p
   expect(await editorText(page)).toMatch(/^constructor = "local\/gpu\.toml"$/m);
 });
 
-test("given an open rig that names a file not yet loaded, when a file of that name that cannot be read is loaded and a part is placed, then the page says the rig names a file that cannot be read and the rig's text keeps its line", async ({
+test("given an open rig that names a file not yet loaded, when a file of that name that cannot be read is loaded and a part is placed, then the page says which socket is left empty for a file that cannot be read and the rig's text keeps its line", async ({
   page,
 }) => {
   await page.goto("/");
@@ -198,12 +199,13 @@ test("given an open rig that names a file not yet loaded, when a file of that na
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
 
   await load(page, "broken.toml", "not = [toml");
-  await expect(page.locator("#notices")).toContainText("early.toml names files that cannot be read: local/broken.toml");
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: local/broken.toml cannot be read");
   await page.locator('[data-part="local/new-card.toml"]').click();
   await page.locator('[data-socket="PCIE1"]').click();
 
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
+  await expect(page.locator("#notices")).toContainText("PCIE2 is left empty: local/broken.toml cannot be read");
 });
 
 test("given an open rig that names a file of a folder not yet loaded, when the folder is loaded, then the device is in the socket the rig names and the page says the rig was applied again", async ({
