@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 
 const TAICHI = "boards/asrock/x870_taichi_creator.toml";
@@ -144,5 +145,19 @@ test("applying a rig from elsewhere removes the folder's rig from the address", 
   await page.locator("#editor-close").click();
   await page.locator('[data-rig="local/new-rig.toml"]').click();
 
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs" });
+});
+
+test("given a rig of the folder named in the address, when a board file is loaded, then the address names the folder alone", async ({
+  page,
+}) => {
+  const board = await readFile(new URL(`../../data/${STEEL}`, import.meta.url), "utf8");
+  await page.goto("/?github=acme/rigs");
+  await page.locator('[data-rig="github/acme/rigs/rigs/a.toml"]').click();
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs", rig: "rigs/a.toml" });
+
+  await page.locator("#file").setInputFiles({ name: "mine.toml", mimeType: "application/toml", buffer: Buffer.from(board) });
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
   await expect.poll(() => query(page)).toEqual({ github: "acme/rigs" });
 });
