@@ -316,7 +316,6 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
  */
 function applyAndFollow(path: string, entry: RigEntry): boolean {
   const was = openRig() !== null && editing !== path ? editing : null;
-  if (was !== null) settleEdit();
   if (was !== null && rigTextNotTaken()) return false;
   applyRig(path, entry);
   if (was === null) return true;
