@@ -84,7 +84,7 @@ test("given an open rig that names a device not yet loaded, when a file of that 
 
   await load(page, "late-card.toml", "not = [toml");
 
-  await expect(page.locator("#notices")).toContainText("late-card.toml:");
+  await expect(page.locator("#notices")).toContainText(/late-card\.toml: \S/);
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
 });
 
@@ -103,4 +103,16 @@ test("given an open rig that names a device not yet loaded and a line the page d
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
   expect(await editorText(page)).toContain("PCIE3 = ");
   await expect(page.locator("#notices")).not.toContainText("The change was not applied");
+});
+
+test("given an open rig that names a device whose file was loaded and could not be read, when a file of that name that can be read is loaded, then the device is in the socket the rig names", async ({
+  page,
+}) => {
+  await openEarlyRig(page);
+  await load(page, "late-card.toml", "not = [toml");
+  await expect(page.locator("#notices")).toContainText(/late-card\.toml: \S/);
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
 });
