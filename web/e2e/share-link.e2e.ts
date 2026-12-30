@@ -161,3 +161,16 @@ test("given a rig of the folder named in the address, when a board file is loade
   await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
   await expect.poll(() => query(page)).toEqual({ github: "acme/rigs" });
 });
+
+test("given a rig of the folder named in the address, when a new board is created, then the address names the folder alone", async ({
+  page,
+}) => {
+  await page.goto("/?github=acme/rigs");
+  await page.locator('[data-rig="github/acme/rigs/rigs/a.toml"]').click();
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs", rig: "rigs/a.toml" });
+
+  await page.locator('[data-new="board"]').click();
+
+  await expect(page.locator('[data-board^="local/"]')).toHaveClass(/selected/);
+  await expect.poll(() => query(page)).toEqual({ github: "acme/rigs" });
+});
