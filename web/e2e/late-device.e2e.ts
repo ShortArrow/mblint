@@ -44,8 +44,8 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   await page.locator('[data-part="local/new-card.toml"]').click();
   await page.locator('[data-socket="PCIE1"]').click();
 
-  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
-  expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
 });
 
 test("given an open rig that names a device not yet loaded, when the device's file is loaded, then the device is in the socket the rig names", async ({
@@ -64,4 +64,43 @@ test("given an open rig that names a device not yet loaded, when the device's fi
 
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
+});
+
+/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `local/late-card.toml`, a file not loaded. */
+async function openEarlyRig(page: Page): Promise<void> {
+  const board = "boards/asrock/z890_steel_legend_wifi.toml";
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${board}"]`).click();
+  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "local/late-card.toml"\n`);
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+}
+
+test("given an open rig that names a device not yet loaded, when a file of that name that cannot be read is loaded, then the bracket stays and the page gives the reason", async ({
+  page,
+}) => {
+  await openEarlyRig(page);
+
+  await load(page, "late-card.toml", "not = [toml");
+
+  await expect(page.locator("#notices")).toContainText("late-card.toml:");
+  await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+});
+
+/** From docs/spec/web.md, The rig: a path a rig names "is taken from the loaded file whose name is the path's last segment, whenever that file was loaded". */
+test("given an open rig that names a device not yet loaded and a line the page does not take, when the device's file is loaded, then the device is in its socket and the line is kept", async ({
+  page,
+}) => {
+  await openEarlyRig(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\nPCIE3 = ");
+  await expect(page.locator("#editor-error")).toBeVisible();
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  expect(await editorText(page)).toContain("PCIE3 = ");
+  await expect(page.locator("#notices")).not.toContainText("The change was not applied");
 });
