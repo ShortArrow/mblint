@@ -79,8 +79,7 @@ function rigs(): [string, RigEntry][] {
 /** Whether the rig being built is the rig `entry` at `path` names, every path it names found. */
 function isApplied(path: string, entry: RigEntry): boolean {
   const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
-  const found = resolved.missing.length === 0 && Object.keys(unreadable(resolved.bindings)).length === 0;
-  return board !== null && found && sameRig(resolved, { board, bindings });
+  return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
 }
 
 function renderReport(report: Report | null): void {
@@ -148,7 +147,9 @@ function render(): void {
   nodes = null;
   report = null;
   if (board !== null) {
-    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
+    const left = unreadable(bindings);
+    const shown = Object.fromEntries(Object.entries(bindings).filter(([socket]) => !Object.hasOwn(left, socket)));
+    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, shown) };
     try {
       nodes = layout(rigFiles, RIG_PATH);
       report = check(rigFiles, RIG_PATH);
@@ -196,8 +197,7 @@ function writeRig(keepUnloaded: boolean): void {
   const open = openRig();
   if (open === null || board === null) return;
   const [path, entry] = open;
-  const left = keepUnloaded ? unreadable(resolveRig(entry.board, entry.bindings, files, rootOf(path)).bindings) : {};
-  const written = toWrite(entry, { board, bindings: { ...left, ...bindings } }, files, rootOf(path), keepUnloaded);
+  const written = toWrite(entry, { board, bindings }, files, rootOf(path), keepUnloaded);
   const text = rebind(files[path]!, written.board, written.bindings);
   if (text === files[path]) return;
   files = { ...files, [path]: text };
@@ -343,7 +343,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   else render();
 }
 
-/** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies and the paths that name a file that cannot be read. */
+/** Chooses the board of the rig in the file at `path` and takes its bindings, noting the paths no file supplies and the paths that name a file that cannot be read. */
 function applyRig(path: string, entry: RigEntry): void {
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
@@ -351,16 +351,15 @@ function applyRig(path: string, entry: RigEntry): void {
     showLink(path.startsWith(root) ? path.slice(root.length) : null);
   }
   const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
-  const left = unreadable(resolved.bindings);
   board = resolved.board;
-  bindings = Object.fromEntries(Object.entries(resolved.bindings).filter(([socket]) => !Object.hasOwn(left, socket)));
+  bindings = resolved.bindings;
   selected = null;
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
-  const named = [...new Set(Object.keys(left).map((socket) => entry.bindings[socket]!))];
+  const named = [...new Set(Object.keys(unreadable(resolved.bindings)).map((socket) => entry.bindings[socket]!))];
   if (named.length) notices.push(`${name} names files that cannot be read: ${named.join(", ")}`);
 }
 
-/** The bindings among `resolved` whose file the page cannot read: a rig installs none of them. */
+/** The bindings among `resolved` whose file the page cannot read: the bracket and the report leave them out. */
 function unreadable(resolved: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(resolved).filter(([, path]) => entries[path]?.kind === "invalid"));
 }
