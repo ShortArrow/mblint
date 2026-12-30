@@ -33,9 +33,8 @@ async function load(page: Page, name: string, text: string): Promise<void> {
   await page.locator("#file").setInputFiles({ name, mimeType: "application/toml", buffer: Buffer.from(text) });
 }
 
-test("given a rig open in the editor, when another rig is applied from the rigs and a part is placed, then the first rig's text is as it was", async ({
-  page,
-}) => {
+/** Loads a card and the rigs A, which binds it, and B, which binds nothing, and opens A in the editor. */
+async function openRigA(page: Page): Promise<void> {
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
   await load(page, "late-card.toml", CARD);
@@ -44,15 +43,54 @@ test("given a rig open in the editor, when another rig is applied from the rigs 
   await page.locator('[data-edit="local/a.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+}
+
+test("given a rig open in the editor, when another rig is applied from the rigs and a part is placed, then the editor shows the applied rig, the page says so, and the first rig's text is as it was", async ({
+  page,
+}) => {
+  await openRigA(page);
 
   await page.locator('[data-rig="local/b.toml"]').click();
-  await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
+  await expect(page.locator("#editor-path")).toHaveText("local/b.toml");
+  await expect(page.locator("#notices")).toContainText("b.toml was applied and is open in the editor in place of a.toml.");
   await page.locator('[data-part="local/late-card.toml"]').click();
   await page.locator('[data-socket="PCIE1"]').click();
-  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("Late card");
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/late-card\.toml"$/m);
 
   await page.locator('[data-edit="local/a.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
   await expect.poll(() => editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
   expect(await editorText(page)).not.toMatch(/^PCIE1 = /m);
+});
+
+test("given an edit to the open rig still waiting, when another rig is applied from the rigs, then the first rig's file holds the edit", async ({
+  page,
+}) => {
+  await openRigA(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n# keep me");
+
+  await page.locator('[data-rig="local/b.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/b.toml");
+
+  await page.locator('[data-edit="local/a.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
+  await expect.poll(() => editorText(page)).toContain("# keep me");
+});
+
+test("given an open rig that holds text the page did not take, when another rig is chosen from the rigs, then it is not applied, the page says the change was not applied, and the text stays", async ({
+  page,
+}) => {
+  await openRigA(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nPCIE3 = ");
+
+  await page.locator('[data-rig="local/b.toml"]').click();
+
+  await expect(page.locator("#notices")).toContainText("The change was not applied");
+  await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
+  expect(await editorText(page)).toContain("PCIE3 = ");
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
 });
