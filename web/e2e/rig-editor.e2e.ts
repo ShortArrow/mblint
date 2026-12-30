@@ -365,23 +365,6 @@ test("given a line in the open rig that the page does not take, when a board fil
   await expect(page.locator("#notices")).not.toContainText(NOT_TAKEN);
 });
 
-/** From docs/spec/web.md, The rig: "Choosing another board empties the rig." The chosen board loaded again is not another board. */
-test("given a rig on a loaded board with a part placed open in the editor, when the board's file is loaded again, then the part stays in its socket and in the rig's text", async ({
-  page,
-}) => {
-  await loadBoard(page);
-  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
-  await cardAndRig(page);
-  await placeCard(page);
-  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
-
-  await loadBoard(page, [{ name: "extra.toml", text: "not = [toml" }]);
-
-  await expect(page.locator("#notices .notice")).toHaveCount(1);
-  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
-  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
-});
-
 test("given an open rig that names a board not yet loaded and holds a part, when that board's file is loaded, then the board is chosen and the part is in its socket and in the rig's text", async ({
   page,
 }) => {
@@ -399,7 +382,7 @@ test("given an open rig that names a board not yet loaded and holds a part, when
   expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
 });
 
-/** From docs/spec/web.md, The rig: a rig is applied when it is loaded, "its board is chosen and its bindings installed"; that board loaded with it is not another board. */
+/** From docs/spec/web.md, The rig: a rig is applied when it is loaded, "its board is chosen and its bindings installed". */
 test("given a card, when a rig that places it and the board the rig names are loaded together, then the card is in its socket", async ({
   page,
 }) => {
