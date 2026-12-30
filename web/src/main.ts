@@ -237,14 +237,15 @@ function readingFault(entry: CatalogEntry): string {
 /**
  * Adds `loaded` under `local/`, each file taking the effect of its kind, and shows the change,
  * keeping a file that can be read when the file loaded in its place cannot,
- * choosing a loaded board unless the rig open in the editor holds text the page did not take,
- * writing that choice into the open rig when the load applied no rig,
+ * choosing a loaded board other than the chosen one unless the rig open in the editor holds text the page did not take,
+ * writing that choice into the open rig, or saying it was not made, when the load applied no rig,
  * offering the steps for publishing a rig when `offer` is set and a rig was applied.
  */
 function add(loaded: Loaded[], offer = false): void {
   let applied = false;
   let chose = false;
   const before = { files, entries };
+  const guarded = refused && openRig() !== null;
   files = addLoaded(files, loaded);
   entries = catalog(files);
   const kept = loaded.filter(({ name }) => isKept(before.entries[`local/${name}`], entries[`local/${name}`]!));
@@ -258,17 +259,18 @@ function add(loaded: Loaded[], offer = false): void {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
       notices.push(`${name}: ${entry.message}`);
-    } else if (entry.kind === "board" && !rigTextNotTaken()) {
+    } else if (entry.kind === "board" && `local/${name}` !== board) {
+      chose = true;
+      if (guarded) continue;
       board = `local/${name}`;
       bindings = {};
-      chose = true;
     } else if (entry.kind === "rig") {
       applyRig(`local/${name}`, entry);
       applied = true;
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
-  if (chose && !applied) writeRig(false);
+  if (chose && !applied && !rigTextNotTaken()) writeRig(false);
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
 }
@@ -472,6 +474,7 @@ document.addEventListener("click", (event) => {
     const kind = create.dataset.new!;
     if (kind === "rig" && board === null) return;
     settleEdit();
+    showRefusal(null);
     const file = kind === "rig" ? newRig(files, board!, bindings) : newFile(files, kind as Template);
     notices = [];
     add([file]);
