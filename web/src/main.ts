@@ -149,7 +149,7 @@ function render(): void {
   if (board !== null) {
     const left = unreadable(bindings);
     const shown = Object.fromEntries(Object.entries(bindings).filter(([socket]) => !Object.hasOwn(left, socket)));
-    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, shown) };
+    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
     try {
       nodes = layout(rigFiles, RIG_PATH);
       report = check(rigFiles, RIG_PATH);
