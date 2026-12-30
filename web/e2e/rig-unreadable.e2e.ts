@@ -85,3 +85,81 @@ test("given an open rig that names a loaded file that cannot be read, when a fil
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
 });
+
+const FOLDER_RIG = `schema_version = "2.0.0"\nname = "Folder"\nboard = "${BOARD}"\n\n[bindings]\nPCIE2 = "devices/gpu.toml"\n`;
+
+/** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding `held` on `main`. */
+async function serveRepository(page: Page, held: Record<string, string>): Promise<void> {
+  await page.route("https://api.github.com/repos/acme/rigs", (route) => route.fulfill({ json: { default_branch: "main" } }));
+  await page.route("https://api.github.com/repos/acme/rigs/git/trees/main?recursive=1", (route) =>
+    route.fulfill({
+      json: { truncated: false, tree: Object.entries(held).map(([path, text]) => ({ path, type: "blob", size: text.length })) },
+    }),
+  );
+  for (const [path, text] of Object.entries(held)) {
+    await page.route(`https://raw.githubusercontent.com/acme/rigs/main/${path}`, (route) => route.fulfill({ body: text }));
+  }
+}
+
+/** Loads the folder `acme/rigs` with the page's control. */
+async function loadFolder(page: Page): Promise<void> {
+  await page.locator("#github-open").click();
+  await page.locator("#github-address").fill("https://github.com/acme/rigs");
+  await page.locator("#github-load").click();
+}
+
+test("given a folder whose rig names a file of the folder that cannot be read, and a loaded file of that name, when the rig is applied, then the loaded file is not installed in its place and the page says the rig names a file that cannot be read", async ({
+  page,
+}) => {
+  await serveRepository(page, { "devices/gpu.toml": "not = [toml", "rigs/folder.toml": FOLDER_RIG });
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await load(page, "gpu.toml", CARD);
+
+  await loadFolder(page);
+
+  await expect(page.locator("#notices")).toContainText("folder.toml names files that cannot be read: devices/gpu.toml");
+  await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+  await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
+});
+
+test("given an open rig of a folder that names a file of the folder that cannot be read, and a loaded file of that name, when a part is placed, then the rig's text keeps the line that names the file", async ({
+  page,
+}) => {
+  await serveRepository(page, { "devices/gpu.toml": "not = [toml", "rigs/folder.toml": FOLDER_RIG });
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await loadFolder(page);
+  await expect(page.locator("#notices")).toContainText("folder.toml names files that cannot be read: devices/gpu.toml");
+  await page.locator('[data-edit="github/acme/rigs/rigs/folder.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("github/acme/rigs/rigs/folder.toml");
+  await load(page, "gpu.toml", CARD);
+  await expect(page.locator('[data-part="local/gpu.toml"]')).toBeVisible();
+
+  await page.locator('[data-part="local/gpu.toml"]').click();
+  await page.locator('[data-socket="PCIE1"]').click();
+
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/gpu\.toml"$/m);
+  expect(await editorText(page)).toMatch(/^PCIE2 = "devices\/gpu\.toml"$/m);
+});
+
+test("given an open rig that names a file of a folder that cannot be read, when the folder is loaded again with that file readable, then the device is in the socket the rig names", async ({
+  page,
+}) => {
+  const others = { "rigs/a.toml": FOLDER_RIG.replace("Folder", "A"), "rigs/b.toml": FOLDER_RIG.replace("Folder", "B") };
+  await serveRepository(page, { "devices/gpu.toml": "not = [toml", ...others });
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${BOARD}"]`).click();
+  await loadFolder(page);
+  await expect(page.locator('[data-rig="github/acme/rigs/rigs/a.toml"]')).toBeVisible();
+  await load(page, "early.toml", RIG.replace("local/broken.toml", "github/acme/rigs/devices/gpu.toml"));
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+  await page.unrouteAll();
+  await serveRepository(page, { "devices/gpu.toml": CARD, ...others });
+
+  await loadFolder(page);
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+});
