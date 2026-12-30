@@ -231,10 +231,13 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** Applies the rig open in the editor again, and says so, when it names a device that the page reads now and did not read in `earlier`. */
-function applyOpenRigAgain(earlier: { files: Files; entries: Record<string, CatalogEntry> }): void {
+/**
+ * Applies the rig open in the editor again, and says so, when it names a device among `loaded`
+ * that the page reads now and did not read in `earlier`.
+ */
+function applyOpenRigAgain(earlier: { files: Files; entries: Record<string, CatalogEntry> }, loaded: string[]): void {
   const open = openRig();
-  const gained = open === null ? [] : [...new Set(gainedDevices(open, earlier))];
+  const gained = open === null ? [] : [...new Set(gainedDevices(open, earlier))].filter((path) => loaded.includes(path));
   if (open === null || gained.length === 0) return;
   applyRig(...open);
   const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
@@ -312,7 +315,10 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     if (open !== null && namesBoard(open)) applyRig(...open);
     else writeRig(false);
   } else if (staying && !chose && !applied) {
-    applyOpenRigAgain(before);
+    applyOpenRigAgain(
+      before,
+      taken.map(({ name }) => `local/${name}`),
+    );
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
@@ -332,7 +338,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
   if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
-  else if (!editing?.startsWith(root)) applyOpenRigAgain(before);
+  else if (!editing?.startsWith(root)) applyOpenRigAgain(before, Object.keys(loaded));
   if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
   else render();
 }
@@ -347,7 +353,7 @@ function applyRig(path: string, entry: RigEntry): void {
   const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
   const left = unreadable(resolved.bindings);
   board = resolved.board;
-  bindings = Object.fromEntries(Object.entries(resolved.bindings).filter(([socket]) => !(socket in left)));
+  bindings = Object.fromEntries(Object.entries(resolved.bindings).filter(([socket]) => !Object.hasOwn(left, socket)));
   selected = null;
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
   const named = [...new Set(Object.keys(left).map((socket) => entry.bindings[socket]!))];
