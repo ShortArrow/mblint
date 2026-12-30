@@ -98,7 +98,7 @@ One control loads TOML files, chosen from disk or dropped anywhere on the page. 
 | Rig | Added to the rigs and applied |
 | Invalid | Its message is reported with the file name |
 
-When one load holds more than one board, which of them is chosen is unspecified. When one load holds a board and a rig while a rig is open in the editor, and when a board is loaded while the rig being built is not the rig open in the editor, what the load writes into the open rig's text is unspecified.
+When one load holds more than one board, which of them is chosen is unspecified. When one load holds a board and a rig while a rig is open in the editor, and when a rig stays open in the editor while another rig is applied and a board is then loaded, what the load writes into the open rig's text is unspecified.
 
 When this control applies a rig, and when the rig being built is exported, the page says so, once however many rigs it applied, with a control that opens a dialog listing the steps for publishing a rig, the steps the marketplace lists, and a link to the marketplace. The page stops saying so as it stops showing its other notices.
 
