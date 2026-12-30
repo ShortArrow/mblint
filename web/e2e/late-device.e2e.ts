@@ -63,6 +63,7 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   await load(page, "late-card.toml", CARD);
 
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await expect(page.locator("#notices")).toContainText("early.toml applied again: late-card.toml was loaded");
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
 });
 
