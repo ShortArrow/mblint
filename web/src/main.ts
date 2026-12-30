@@ -319,7 +319,7 @@ function applyAndFollow(path: string, entry: RigEntry): void {
   const was = openRig() !== null && editing !== path ? editing : null;
   if (was !== null) settleEdit();
   applyRig(path, entry);
-  if (was === null || refused) return;
+  if (was === null) return;
   const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
   editing = path;
   $("editor-path").textContent = path;
