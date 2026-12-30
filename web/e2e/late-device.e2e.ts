@@ -67,12 +67,16 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
 });
 
-/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `device`, and which holds the lines `more` too. */
-async function openEarlyRig(page: Page, device = "local/late-card.toml", more = ""): Promise<void> {
+/**
+ * Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `device`, and which holds the lines `more` too.
+ * The file `unreadable`, when given, is loaded before the rig with text the page cannot read.
+ */
+async function openEarlyRig(page: Page, device = "local/late-card.toml", more = "", unreadable?: string): Promise<void> {
   const board = "boards/asrock/z890_steel_legend_wifi.toml";
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
   await page.locator(`[data-board="${board}"]`).click();
+  if (unreadable !== undefined) await load(page, unreadable, "not = [toml");
   await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "${device}"\n${more}`);
   await page.locator('[data-edit="local/early.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
@@ -192,10 +196,7 @@ test("given an open rig that names a device not yet loaded in a socket the board
 test("given an unreadable file and an open rig that names it and a device not yet loaded, when the device's file is loaded, then the page does not blame the device", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.locator("#bracket .node").first()).toBeVisible();
-  await load(page, "broken.toml", "not = [toml");
-  await openEarlyRig(page, "local/late-card.toml", 'PCIE1 = "local/broken.toml"\n');
+  await openEarlyRig(page, "local/late-card.toml", 'PCIE1 = "local/broken.toml"\n', "broken.toml");
 
   await load(page, "late-card.toml", CARD);
 
@@ -205,10 +206,7 @@ test("given an unreadable file and an open rig that names it and a device not ye
 test("given an unreadable file and an open rig that names it, when a file of that name that can be read is loaded, then the page says where the device was placed", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.locator("#bracket .node").first()).toBeVisible();
-  await load(page, "late-card.toml", "not = [toml");
-  await openEarlyRig(page);
+  await openEarlyRig(page, "local/late-card.toml", "", "late-card.toml");
 
   await load(page, "late-card.toml", CARD);
 
