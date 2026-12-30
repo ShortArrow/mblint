@@ -66,13 +66,13 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
 });
 
-/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `local/late-card.toml`, a file not loaded. */
-async function openEarlyRig(page: Page): Promise<void> {
+/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `device`, a file not loaded. */
+async function openEarlyRig(page: Page, device = "local/late-card.toml"): Promise<void> {
   const board = "boards/asrock/z890_steel_legend_wifi.toml";
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
   await page.locator(`[data-board="${board}"]`).click();
-  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "local/late-card.toml"\n`);
+  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "${device}"\n`);
   await page.locator('[data-edit="local/early.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
 }
@@ -135,4 +135,30 @@ test("given an open rig that names two devices not yet loaded, when an unreadabl
   await expect(page.locator('[data-socket="PCIE1"]')).toContainText("Late card");
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
   expect(await editorText(page)).toMatch(/^PCIE2 = "local\/late-card\.toml"$/m);
+});
+
+test("given an open rig that names a device by the name the page keeps for the rig being built, when a file of that name is loaded, then the bracket stays as it does without a rig open", async ({
+  page,
+}) => {
+  await openEarlyRig(page, "local/rig.toml");
+
+  await load(page, "rig.toml", CARD);
+
+  await expect(page.locator('[data-part="local/rig.toml"]')).toBeVisible();
+  await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
+});
+
+test("given an open rig that names a device not yet loaded and another rig applied since that holds a part in that socket, when the device's file is loaded, then the part in the socket stays", async ({
+  page,
+}) => {
+  await openEarlyRig(page);
+  await load(page, "held-card.toml", CARD.replace("Late card", "Held card").replace("late_card", "held_card"));
+  await load(page, "other.toml", `schema_version = "2.0.0"\nname = "Other"\nboard = "boards/asrock/z890_steel_legend_wifi.toml"\n\n[bindings]\nPCIE2 = "local/held-card.toml"\n`);
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Held card");
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Held card");
 });
