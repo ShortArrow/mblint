@@ -274,6 +274,7 @@ function add(loaded: Loaded[], offer = false): void {
       if (guarded) continue;
       board = `local/${name}`;
       bindings = {};
+      if (!applied) writeRig(false);
     } else if (entry.kind === "rig") {
       applyRig(`local/${name}`, entry);
       applied = true;
