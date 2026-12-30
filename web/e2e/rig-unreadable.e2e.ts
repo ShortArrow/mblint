@@ -184,3 +184,42 @@ test("given an open rig whose binding is under a name every object has, when a p
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
   expect(await editorText(page)).toMatch(/^constructor = "local\/gpu\.toml"$/m);
 });
+
+test("given an open rig that names a file not yet loaded, when a file of that name that cannot be read is loaded and a part is placed, then the page says the rig names a file that cannot be read and the rig's text keeps its line", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${BOARD}"]`).click();
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await load(page, "early.toml", RIG);
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await load(page, "broken.toml", "not = [toml");
+  await expect(page.locator("#notices")).toContainText("early.toml names files that cannot be read: local/broken.toml");
+  await page.locator('[data-part="local/new-card.toml"]').click();
+  await page.locator('[data-socket="PCIE1"]').click();
+
+  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
+});
+
+test("given an open rig that names a file of a folder not yet loaded, when the folder is loaded, then the device is in the socket the rig names and the page says the rig was applied again", async ({
+  page,
+}) => {
+  const others = { "rigs/a.toml": FOLDER_RIG.replace("Folder", "A"), "rigs/b.toml": FOLDER_RIG.replace("Folder", "B") };
+  await serveRepository(page, { "devices/gpu.toml": CARD, ...others });
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${BOARD}"]`).click();
+  await load(page, "early.toml", RIG.replace("local/broken.toml", "github/acme/rigs/devices/gpu.toml"));
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await loadFolder(page);
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await expect(page.locator("#notices")).toContainText("early.toml applied again: gpu.toml was loaded");
+});
