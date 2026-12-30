@@ -87,7 +87,7 @@ The page builds a rig on a board and shows what the board makes of it.
 
 ### Files
 
-The page carries every file under `data/` as `files`, keyed by its path under `data/`. Files the user loads are added under `local/<file name>`, replacing a loaded file of the same name. A file whose name contains `/` or `\`, or is `.` or `..`, is not added, and the page says so. Loaded files stay in the browser and are sent nowhere. Text from a file, whether carried, loaded or edited, reaches the page only as text and is never interpreted as HTML.
+The page carries every file under `data/` as `files`, keyed by its path under `data/`. Files the user loads are added under `local/<file name>`, replacing a loaded file of the same name. A loaded file that `catalog` cannot read does not replace one of the same name that it can: the earlier file is kept, and the page says so with the reason. A file whose name contains `/` or `\`, or is `.` or `..`, is not added, and the page says so. Loaded files stay in the browser and are sent nowhere. Text from a file, whether carried, loaded or edited, reaches the page only as text and is never interpreted as HTML.
 
 One control loads TOML files, chosen from disk or dropped anywhere on the page. `catalog` decides what each file is:
 
