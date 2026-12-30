@@ -232,25 +232,24 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
 }
 
 /**
- * Applies the rig open in the editor again, and says so, when it names a device among `loaded`
- * that the page reads now and did not read in `earlier`.
+ * Applies the rig open in the editor again, and says so, when a file among `loaded` now supplies a path it names
+ * that no file supplied in `earlier`, or that a file the page could not read supplied.
  */
 function applyOpenRigAgain(earlier: { files: Files; entries: Record<string, CatalogEntry> }, loaded: string[]): void {
   const open = openRig();
-  const gained = open === null ? [] : [...new Set(gainedDevices(open, earlier))].filter((path) => loaded.includes(path));
+  const gained = open === null ? [] : [...new Set(newlySupplied(open, earlier))].filter((path) => loaded.includes(path));
   if (open === null || gained.length === 0) return;
   applyRig(...open);
   const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   notices.push(`${last(open[0])} applied again: ${gained.map(last).join(", ")} ${gained.length === 1 ? "was" : "were"} loaded`);
 }
 
-/** The paths of the devices that the rig `open` names and that the page reads now and did not read in `earlier`. */
-function gainedDevices(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): string[] {
-  const devices = (among: Files, read: Record<string, CatalogEntry>) =>
-    Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
-  const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return devices(files, entries)
-    .filter(([socket]) => !then.has(socket))
+/** The files that supply a path the rig `open` names for a socket, where in `earlier` none did or one the page could not read did. */
+function newlySupplied(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): string[] {
+  const supplied = (among: Files) => resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings;
+  const then = supplied(earlier.files);
+  return Object.entries(supplied(files))
+    .filter(([socket]) => !Object.hasOwn(then, socket) || earlier.entries[then[socket]!]?.kind === "invalid")
     .map(([, path]) => path);
 }
 
@@ -272,7 +271,7 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig, the open rig is applied if the load holds a device it names,
+ * When the load chose no board and applied no rig, the open rig is applied if the load holds a file it names,
  * and the page says so.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
@@ -327,7 +326,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
 /**
  * Adds the files `loaded` from the repository whose prefix is `root` in place of those loaded from
  * it before, applying its rig when it holds exactly one and `lone` is true, or else the rig open in the editor
- * again when the repository holds a device it names that the page did not read before, and shows the change.
+ * again when the repository holds a file it names that none supplied before, and shows the change.
  */
 function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
   const before = { files, entries };
