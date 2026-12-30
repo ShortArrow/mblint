@@ -358,9 +358,9 @@ function applyRig(path: string, entry: RigEntry): void {
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
 }
 
-/** The notices of the last action, then one for each socket the bracket leaves empty because the page cannot read its file. */
+/** The notices of the last action, then one for each binding the bracket and the report leave out because the page cannot read its file. */
 function shownNotices(): typeof notices {
-  return [...notices, ...Object.entries(unreadable(bindings)).map(([socket, path]) => `${socket} is left empty: ${path} cannot be read`)];
+  return [...notices, ...Object.entries(unreadable(bindings)).map(([socket, path]) => `${socket} is left out: ${path} cannot be read`)];
 }
 
 /** The bindings among `resolved` whose file the page cannot read: the bracket and the report leave them out. */
