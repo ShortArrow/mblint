@@ -159,7 +159,7 @@ function render(): void {
   }
   renderBracket();
   renderReport(report);
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
 }
 
 /**
@@ -169,7 +169,7 @@ function render(): void {
 function rigTextNotTaken(): boolean {
   if (!refused || openRig() === null) return false;
   notices = [...notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN), RIG_TEXT_NOT_TAKEN];
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
   return true;
 }
 
@@ -232,14 +232,16 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
 }
 
 /**
- * Applies the rig open in the editor again, and says so, when a file among `loaded` now supplies a path it names
+ * Applies the rig open in the editor again, keeping the part chosen to place, and says so, when a file among `loaded` now supplies a path it names
  * that no file supplied in `earlier`, or that a file the page could not read supplied.
  */
 function applyOpenRigAgain(earlier: { files: Files; entries: Record<string, CatalogEntry> }, loaded: string[]): void {
   const open = openRig();
   const gained = open === null ? [] : [...new Set(newlySupplied(open, earlier))].filter((path) => loaded.includes(path));
   if (open === null || gained.length === 0) return;
+  const chosen = selected;
   applyRig(...open);
+  selected = chosen;
   const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   notices.push(`${last(open[0])} applied again: ${gained.map(last).join(", ")} ${gained.length === 1 ? "was" : "were"} loaded`);
 }
@@ -342,7 +344,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   else render();
 }
 
-/** Chooses the board of the rig in the file at `path` and takes its bindings, noting the paths no file supplies and the paths that name a file that cannot be read. */
+/** Chooses the board of the rig in the file at `path` and takes its bindings, noting the paths no file supplies. */
 function applyRig(path: string, entry: RigEntry): void {
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
@@ -354,8 +356,11 @@ function applyRig(path: string, entry: RigEntry): void {
   bindings = resolved.bindings;
   selected = null;
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
-  const named = [...new Set(Object.keys(unreadable(resolved.bindings)).map((socket) => entry.bindings[socket]!))];
-  if (named.length) notices.push(`${name} names files that cannot be read: ${named.join(", ")}`);
+}
+
+/** The notices of the last action, then one for each socket the bracket leaves empty because the page cannot read its file. */
+function shownNotices(): typeof notices {
+  return [...notices, ...Object.entries(unreadable(bindings)).map(([socket, path]) => `${socket} is left empty: ${path} cannot be read`)];
 }
 
 /** The bindings among `resolved` whose file the page cannot read: the bracket and the report leave them out. */
@@ -651,7 +656,7 @@ $("export").addEventListener("click", () => {
   const name = (marked?.[1].name ?? "rig").replace(/[^\w.-]/g, "_");
   save(new Blob([zip(rigBundle(files, board, bindings, name))], { type: "application/zip" }), `${name}.zip`);
   notices = [...notices.filter((notice) => notice !== PUBLISH_OFFER), PUBLISH_OFFER];
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
 });
 
 $("editor-close").addEventListener("click", () => void openEditor(null));
