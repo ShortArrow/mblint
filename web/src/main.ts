@@ -229,11 +229,12 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** Whether the rig `open` names a device that `files` holds and `earlier` did not. */
-function gainsBinding(open: [string, RigEntry], earlier: Files): boolean {
-  const found = (among: Files) => resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings;
-  const then = found(earlier);
-  return Object.entries(found(files)).some(([socket, path]) => !(socket in then) && entries[path]?.kind === "device");
+/** Whether the rig `open` names a device that the page reads now and did not read in `earlier`. */
+function gainsBinding(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): boolean {
+  const devices = (among: Files, read: Record<string, CatalogEntry>) =>
+    Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
+  const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
+  return devices(files, entries).some(([socket]) => !then.has(socket));
 }
 
 /** Whether the rig `open` names the chosen board. */
@@ -297,7 +298,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (open !== null && gainsBinding(open, before.files)) applyRig(...open);
+    if (open !== null && gainsBinding(open, before)) applyRig(...open);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
