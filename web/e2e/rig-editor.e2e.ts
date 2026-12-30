@@ -361,3 +361,18 @@ test("given a rig with a part placed open in the editor, when a board file and a
   await expect(page.locator('[data-board="local/mine.toml"]')).toBeVisible();
   expect(await editorText(page)).toBe(before);
 });
+
+test("given text typed a moment ago in the open rig, when a board is created, then the rig's file names that board and holds the text typed", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const typed = await typeComment(page);
+
+  await page.locator('[data-new="board"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-board.toml");
+
+  await page.locator('[data-edit="local/new-rig.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-rig.toml");
+  await expect.poll(() => editorText(page)).toContain('board = "local/new-board.toml"');
+  expect(await editorText(page)).toContain(typed);
+});
