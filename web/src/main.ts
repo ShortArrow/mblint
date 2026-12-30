@@ -78,7 +78,7 @@ function rigs(): [string, RigEntry][] {
 
 /** Whether the rig being built is the rig `entry` at `path` names, every path it names found. */
 function isApplied(path: string, entry: RigEntry): boolean {
-  const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
+  const resolved = resolveRig(entry.board, entry.bindings, readable(), rootOf(path));
   return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
 }
 
@@ -195,7 +195,7 @@ function writeRig(keepUnloaded: boolean): void {
   const open = openRig();
   if (open === null || board === null) return;
   const [path, entry] = open;
-  const written = toWrite(entry, { board, bindings }, files, rootOf(path), keepUnloaded);
+  const written = toWrite(entry, { board, bindings }, readable(), rootOf(path), keepUnloaded);
   const text = rebind(files[path]!, written.board, written.bindings);
   if (text === files[path]) return;
   files = { ...files, [path]: text };
@@ -241,7 +241,7 @@ function gainedDevices(open: [string, RigEntry], earlier: { files: Files; entrie
 
 /** Whether the rig `open` names the chosen board. */
 function namesBoard(open: [string, RigEntry]): boolean {
-  return resolveRig(open[1].board, {}, files, rootOf(open[0])).board === board;
+  return resolveRig(open[1].board, {}, readable(), rootOf(open[0])).board === board;
 }
 
 /** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
@@ -328,18 +328,26 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   else render();
 }
 
-/** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
+/** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies and the paths that name a file that cannot be read. */
 function applyRig(path: string, entry: RigEntry): void {
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
     const root = repositoryRoot(link.address);
     showLink(path.startsWith(root) ? path.slice(root.length) : null);
   }
-  const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
+  const resolved = resolveRig(entry.board, entry.bindings, readable(), rootOf(path));
+  const absent = resolveRig(entry.board, entry.bindings, files, rootOf(path)).missing;
+  const unreadable = resolved.missing.filter((named) => !absent.includes(named));
   board = resolved.board;
   bindings = resolved.bindings;
   selected = null;
-  if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
+  if (absent.length) notices.push(`${name} names files that were not loaded: ${absent.join(", ")}`);
+  if (unreadable.length) notices.push(`${name} names files that cannot be read: ${unreadable.join(", ")}`);
+}
+
+/** The files the page can read: a rig takes no path from a file that cannot be read. */
+function readable(): Files {
+  return Object.fromEntries(Object.entries(files).filter(([path]) => entries[path]?.kind !== "invalid"));
 }
 
 function chooseBoard(path: string): void {
