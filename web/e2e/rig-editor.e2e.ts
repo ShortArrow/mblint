@@ -288,3 +288,127 @@ test("given text typed a moment ago in a placed part, when the rig is exported, 
 
   expect(archive.toString("latin1")).toContain(typed);
 });
+
+const STEEL = "boards/asrock/z890_steel_legend_wifi.toml";
+
+/** Loads into the page in one load, as the file control does, the files `before`, a board file named `mine.toml` and the files `after`. */
+async function loadBoard(
+  page: Page,
+  before: { name: string; text: string }[] = [],
+  after: { name: string; text: string }[] = [],
+): Promise<void> {
+  const board = await readFile(new URL(`../../data/${STEEL}`, import.meta.url), "utf8");
+  await page.locator("#file").setInputFiles(
+    [...before, { name: "mine.toml", text: board }, ...after].map(({ name, text }) => ({
+      name,
+      mimeType: "application/toml",
+      buffer: Buffer.from(text),
+    })),
+  );
+}
+
+test("given a rig with a part placed open in the editor, when a board file is loaded, then the rig's text names that board and holds no binding", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain("PCIE1");
+
+  await loadBoard(page);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect.poll(() => editorText(page)).toContain('board = "local/mine.toml"');
+  expect(await editorText(page)).not.toContain("PCIE1");
+});
+
+test("given a line in the open rig that the page does not take, when a board file is loaded, then the line and the board are kept, the loaded board is listed and the page says why", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const board = await page.locator(".board-item.selected[data-board]").getAttribute("data-board");
+  await typeLineNotTaken(page);
+
+  await loadBoard(page);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toBeVisible();
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  await expect(page.locator(`[data-board="${board}"]`)).toHaveClass(/selected/);
+  expect(await editorText(page)).toContain(`board = "${board}"`);
+  await expect(page.locator("#notices")).toContainText(NOT_TAKEN);
+});
+
+test("given text typed a moment ago in the open rig, when a board file is loaded, then the rig's text names that board and the text typed is kept", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  const typed = await typeComment(page);
+
+  await loadBoard(page);
+
+  await expect.poll(() => editorText(page)).toContain('board = "local/mine.toml"');
+  expect(await editorText(page)).toContain(typed);
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+});
+
+const OTHER_RIG = { name: "other-rig.toml", text: `schema_version = "2.0.0"\nname = "Other"\nboard = "local/mine.toml"\n\n[bindings]\n` };
+
+test("given a line in the open rig that the page does not take, when a board file and a rig on that board are loaded together, then the line is kept and the page does not say the change was not applied", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+
+  await loadBoard(page, [], [OTHER_RIG]);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  await expect(page.locator("#notices")).not.toContainText(NOT_TAKEN);
+});
+
+test("given an open rig that names a board not yet loaded and holds a part, when that board's file is loaded, then the board is chosen and the part is in its socket and in the rig's text", async ({
+  page,
+}) => {
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  const rig = `schema_version = "2.0.0"\nname = "Early"\nboard = "local/mine.toml"\n\n[bindings]\nPCIE1 = "local/new-card.toml"\n`;
+  await page.locator("#file").setInputFiles({ name: "early.toml", mimeType: "application/toml", buffer: Buffer.from(rig) });
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await loadBoard(page);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+/** From docs/spec/web.md, The rig: a rig is applied when it is loaded, "its board is chosen and its bindings installed". */
+test("given a card, when a rig that places it and the board the rig names are loaded together, then the card is in its socket", async ({
+  page,
+}) => {
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  const rig = `schema_version = "2.0.0"\nname = "Together"\nboard = "local/mine.toml"\n\n[bindings]\nPCIE1 = "local/new-card.toml"\n`;
+
+  await loadBoard(page, [{ name: "together.toml", text: rig }]);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+});
+
+test("given text typed a moment ago in a loaded file, when a file of its name is loaded, then the editor holds the loaded file", async ({
+  page,
+}) => {
+  const board = await readFile(new URL(`../../data/${STEEL}`, import.meta.url), "utf8");
+  await loadBoard(page);
+  await page.locator('[data-edit="local/mine.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/mine.toml");
+  const typed = await typeComment(page);
+  const revised = board.replace('model = "Z890 Steel Legend WiFi"', 'model = "Revised"');
+
+  await page.locator("#file").setInputFiles({ name: "mine.toml", mimeType: "application/toml", buffer: Buffer.from(revised) });
+
+  await expect.poll(() => editorText(page)).toContain('model = "Revised"');
+  expect(await editorText(page)).not.toContain(typed);
+  await expect(page.locator('[data-board="local/mine.toml"]')).toContainText("Revised");
+});
