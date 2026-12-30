@@ -229,12 +229,12 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** The bindings of the rig `open` to devices that the page reads now and did not read in `earlier`. */
+/** The bindings of the rig `open`, into sockets that hold nothing, to devices that the page reads now and did not read in `earlier`. */
 function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): Record<string, string> {
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
     Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
   const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket)));
+  return Object.fromEntries(devices(files, entries).filter(([socket, path]) => !then.has(socket) && !(socket in bindings) && path !== RIG_PATH));
 }
 
 /** Whether the rig `open` names the chosen board. */
@@ -256,7 +256,7 @@ function readingFault(entry: CatalogEntry): string {
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
  * When the load chose no board and applied no rig, a device in it that the open rig names is placed in the socket the rig names,
- * if the rig names the chosen board.
+ * if the rig names the chosen board and the socket holds nothing.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
