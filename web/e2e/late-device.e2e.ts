@@ -67,13 +67,13 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   expect(await editorText(page)).toContain('PCIE2 = "local/late-card.toml"');
 });
 
-/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `device`, a file not loaded. */
-async function openEarlyRig(page: Page, device = "local/late-card.toml"): Promise<void> {
+/** Opens in the editor a rig on the Steel Legend board whose `PCIE2` names `device`, and which holds the lines `more` too. */
+async function openEarlyRig(page: Page, device = "local/late-card.toml", more = ""): Promise<void> {
   const board = "boards/asrock/z890_steel_legend_wifi.toml";
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
   await page.locator(`[data-board="${board}"]`).click();
-  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "${device}"\n`);
+  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "${board}"\n\n[bindings]\nPCIE2 = "${device}"\n${more}`);
   await page.locator('[data-edit="local/early.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
 }
@@ -176,4 +176,42 @@ test("given an open rig that names a device whose file name the page cannot lay 
   await expect(page.locator('[data-part="local/late:card.toml"]')).toBeVisible();
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
   await expect(page.locator("#notices")).toContainText("early.toml names late:card.toml: not placed, the board cannot be laid out with it");
+});
+
+test("given an open rig that names a device not yet loaded in a socket the board does not have, when the device's file is loaded, then the page says the board has no such socket", async ({
+  page,
+}) => {
+  await openEarlyRig(page, "local/held-card.toml", 'PCIE9 = "local/late-card.toml"\n');
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator("#notices")).toContainText("early.toml names late-card.toml: not placed, the board has no socket PCIE9");
+  await expect(page.locator("#notices")).not.toContainText("placed in PCIE9");
+});
+
+test("given an unreadable file and an open rig that names it and a device not yet loaded, when the device's file is loaded, then the page does not blame the device", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await load(page, "broken.toml", "not = [toml");
+  await openEarlyRig(page, "local/late-card.toml", 'PCIE1 = "local/broken.toml"\n');
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator("#notices")).toContainText("early.toml names late-card.toml: not placed, the board cannot be laid out as it stands");
+});
+
+test("given an unreadable file and an open rig that names it, when a file of that name that can be read is loaded, then the page says where the device was placed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await load(page, "late-card.toml", "not = [toml");
+  await openEarlyRig(page);
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await expect(page.locator("#notices")).toContainText("early.toml names late-card.toml: placed in PCIE2");
 });
