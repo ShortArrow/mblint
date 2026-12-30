@@ -276,7 +276,6 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "board") {
-      showLink(null);
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
