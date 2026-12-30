@@ -219,7 +219,6 @@ async function load(fileList: FileList | File[]): Promise<void> {
       .map(async (file) => ({ name: file.name, contents: await file.text() })),
   );
   if (chosen.length === 0) return;
-  settleEdit();
   notices = refused.map((file) => `${file.name}: not loaded, as its name is not a plain file name`);
   add(loaded, true);
 }
@@ -258,9 +257,8 @@ function add(loaded: Loaded[], offer = false): void {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
       notices.push(`${name}: ${entry.message}`);
-    } else if (entry.kind === "board" && !rigTextNotTaken()) {
+    } else if (entry.kind === "board") {
       board = `local/${name}`;
-      bindings = {};
       chose = true;
     } else if (entry.kind === "rig") {
       applyRig(`local/${name}`, entry);
@@ -268,7 +266,7 @@ function add(loaded: Loaded[], offer = false): void {
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
-  if (chose && !applied) writeRig(false);
+  if (chose) writeRig(false);
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
 }
@@ -471,7 +469,6 @@ document.addEventListener("click", (event) => {
     create.closest("details")?.removeAttribute("open");
     const kind = create.dataset.new!;
     if (kind === "rig" && board === null) return;
-    settleEdit();
     const file = kind === "rig" ? newRig(files, board!, bindings) : newFile(files, kind as Template);
     notices = [];
     add([file]);
