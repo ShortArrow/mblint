@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 
 const CARD = `schema_version = "2.0.0"
@@ -157,4 +158,26 @@ test("given an open rig that names a device not yet loaded and a part chosen to 
   await page.locator('[data-socket="PCIE1"]').click();
 
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
+});
+
+test("given an open rig that names a device not yet loaded, when the device's file is loaded together with the file of the chosen board, then the rig is not applied again", async ({
+  page,
+}) => {
+  const board = await readFile(new URL("../../data/boards/asrock/z890_steel_legend_wifi.toml", import.meta.url), "utf8");
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await load(page, "mine.toml", board);
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await load(page, "early.toml", `schema_version = "2.0.0"\nname = "Early"\nboard = "local/mine.toml"\n\n[bindings]\nPCIE2 = "local/late-card.toml"\n`);
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+
+  await page.locator("#file").setInputFiles([
+    { name: "mine.toml", mimeType: "application/toml", buffer: Buffer.from(board) },
+    { name: "late-card.toml", mimeType: "application/toml", buffer: Buffer.from(CARD) },
+  ]);
+
+  await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
+  await expect(page.locator("#notices")).not.toContainText("applied again");
+  await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
 });

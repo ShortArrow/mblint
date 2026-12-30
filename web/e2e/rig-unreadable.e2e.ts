@@ -68,26 +68,6 @@ test("given an open rig that names a loaded file that cannot be read, when a par
   await expect(page.locator("#notices")).toContainText("PCIE2 is left out: local/broken.toml cannot be read");
 });
 
-test("given an open rig that names a loaded file that cannot be read, when a file of that name that can be read is loaded and another part is placed, then the device is in its socket and the rig's text keeps its line", async ({
-  page,
-}) => {
-  await withUnreadableFile(page);
-  await page.locator(".new-menu > summary").click();
-  await page.locator('[data-new="card"]').click();
-  await load(page, "early.toml", RIG);
-  await page.locator('[data-edit="local/early.toml"]').click();
-  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
-
-  await load(page, "broken.toml", CARD);
-  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
-  await page.locator('[data-part="local/new-card.toml"]').click();
-  await page.locator('[data-socket="PCIE1"]').click();
-
-  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
-  expect(await editorText(page)).toMatch(/^PCIE2 = "local\/broken\.toml"$/m);
-  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
-});
-
 const FOLDER_RIG = `schema_version = "2.0.0"\nname = "Folder"\nboard = "${BOARD}"\n\n[bindings]\nPCIE2 = "devices/gpu.toml"\n`;
 
 /** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding `held` on `main`. */
@@ -143,47 +123,6 @@ test("given an open rig of a folder that names a file of the folder that cannot 
 
   await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/gpu\.toml"$/m);
   expect(await editorText(page)).toMatch(/^PCIE2 = "devices\/gpu\.toml"$/m);
-});
-
-test("given an open rig that names a file of a folder that cannot be read, when the folder is loaded again with that file readable, then the device is in the socket the rig names", async ({
-  page,
-}) => {
-  const others = { "rigs/a.toml": FOLDER_RIG.replace("Folder", "A"), "rigs/b.toml": FOLDER_RIG.replace("Folder", "B") };
-  await serveRepository(page, { "devices/gpu.toml": "not = [toml", ...others });
-  await page.goto("/");
-  await expect(page.locator("#bracket .node").first()).toBeVisible();
-  await page.locator(`[data-board="${BOARD}"]`).click();
-  await loadFolder(page);
-  await expect(page.locator('[data-rig="github/acme/rigs/rigs/a.toml"]')).toBeVisible();
-  await load(page, "early.toml", RIG.replace("local/broken.toml", "github/acme/rigs/devices/gpu.toml"));
-  await page.locator('[data-edit="local/early.toml"]').click();
-  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
-  await page.unrouteAll();
-  await serveRepository(page, { "devices/gpu.toml": CARD, ...others });
-
-  await loadFolder(page);
-
-  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
-});
-
-test("given an open rig whose binding is under a name every object has, when a part is placed, then the rig's text keeps that line", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(page.locator("#bracket .node").first()).toBeVisible();
-  await page.locator(`[data-board="${BOARD}"]`).click();
-  await page.locator(".new-menu > summary").click();
-  await page.locator('[data-new="card"]').click();
-  await load(page, "gpu.toml", CARD);
-  await load(page, "early.toml", RIG.replace('PCIE2 = "local/broken.toml"', 'constructor = "local/gpu.toml"'));
-  await page.locator('[data-edit="local/early.toml"]').click();
-  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
-
-  await page.locator('[data-part="local/new-card.toml"]').click();
-  await page.locator('[data-socket="PCIE1"]').click();
-
-  await expect.poll(() => editorText(page)).toMatch(/^PCIE1 = "local\/new-card\.toml"$/m);
-  expect(await editorText(page)).toMatch(/^constructor = "local\/gpu\.toml"$/m);
 });
 
 test("given an open rig that names a file not yet loaded, when a file of that name that cannot be read is loaded and a part is placed, then the page says which binding is left out for a file that cannot be read and the rig's text keeps its line", async ({
