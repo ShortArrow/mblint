@@ -291,11 +291,15 @@ test("given text typed a moment ago in a placed part, when the rig is exported, 
 
 const STEEL = "boards/asrock/z890_steel_legend_wifi.toml";
 
-/** Loads into the page, as the file control does, the files `more` and a board file named `mine.toml`. */
-async function loadBoard(page: Page, more: { name: string; text: string }[] = []): Promise<void> {
+/** Loads into the page in one load, as the file control does, the files `before`, a board file named `mine.toml` and the files `after`. */
+async function loadBoard(
+  page: Page,
+  before: { name: string; text: string }[] = [],
+  after: { name: string; text: string }[] = [],
+): Promise<void> {
   const board = await readFile(new URL(`../../data/${STEEL}`, import.meta.url), "utf8");
   await page.locator("#file").setInputFiles(
-    [...more, { name: "mine.toml", text: board }].map(({ name, text }) => ({
+    [...before, { name: "mine.toml", text: board }, ...after].map(({ name, text }) => ({
       name,
       mimeType: "application/toml",
       buffer: Buffer.from(text),
@@ -346,7 +350,65 @@ test("given text typed a moment ago in the open rig, when a board file is loaded
   await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
 });
 
-test("given a rig with a part placed open in the editor, when a board file and another rig are loaded together, then the open rig's text is unchanged", async ({
+const OTHER_RIG = { name: "other-rig.toml", text: `schema_version = "2.0.0"\nname = "Other"\nboard = "local/mine.toml"\n\n[bindings]\n` };
+
+test("given a rig with a part placed open in the editor, when a board file and then another rig are loaded together, then the open rig's text is unchanged", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+  const before = await editorText(page);
+
+  await loadBoard(page, [], [OTHER_RIG]);
+
+  await expect(page.locator('[data-rig="local/other-rig.toml"]')).toBeVisible();
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  expect(await editorText(page)).toBe(before);
+});
+
+test("given a line in the open rig that the page does not take, when a board file and a rig on that board are loaded together, then the line is kept and the page does not say the change was not applied", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+
+  await loadBoard(page, [], [OTHER_RIG]);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  expect(await editorText(page)).toContain(LINE_NOT_TAKEN);
+  await expect(page.locator("#notices")).not.toContainText(NOT_TAKEN);
+});
+
+test("given a rig on a loaded board with a part placed open in the editor, when the board's file is loaded again, then the part stays in its socket and in the rig's text", async ({
+  page,
+}) => {
+  await loadBoard(page);
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await cardAndRig(page);
+  await placeCard(page);
+  await expect.poll(() => editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+
+  await loadBoard(page, [{ name: "extra.toml", text: "not = [toml" }]);
+
+  await expect(page.locator("#notices .notice")).toHaveCount(1);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+  expect(await editorText(page)).toContain('PCIE1 = "local/new-card.toml"');
+});
+
+test("given a line in the open rig that the page does not take, when a board is created, then the new board is chosen and opens in the editor", async ({
+  page,
+}) => {
+  await cardAndRig(page);
+  await typeLineNotTaken(page);
+
+  await page.locator('[data-new="board"]').click();
+
+  await expect(page.locator("#editor-path")).toHaveText("local/new-board.toml");
+  await expect(page.locator('[data-board="local/new-board.toml"]')).toHaveClass(/selected/);
+});
+
+test("given a rig with a part placed open in the editor, when another rig and then a board file are loaded together, then the open rig's text is unchanged", async ({
   page,
 }) => {
   await cardAndRig(page);
