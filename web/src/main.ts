@@ -254,8 +254,7 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig, the open rig is applied if the load holds a device it names,
- * or the page says it was not when the rig holds text the page did not take.
+ * When the load chose no board and applied no rig, the open rig is applied if the load holds a device it names.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -298,7 +297,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (open !== null && gainsBinding(open, before.files) && !rigTextNotTaken()) applyRig(...open);
+    if (open !== null && gainsBinding(open, before.files)) applyRig(...open);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();

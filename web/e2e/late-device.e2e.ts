@@ -84,11 +84,12 @@ test("given an open rig that names a device not yet loaded, when a file of that 
 
   await load(page, "late-card.toml", "not = [toml");
 
-  await expect(page.locator("#notices .notice").filter({ hasText: "late-card.toml:" })).toHaveCount(1);
+  await expect(page.locator("#notices")).toContainText("late-card.toml:");
   await expect(page.locator('[data-socket="PCIE2"]')).toBeVisible();
 });
 
-test("given an open rig that names a device not yet loaded and a line the page does not take, when the device's file is loaded, then the socket stays empty, the line is kept and the page says the change was not applied", async ({
+/** From docs/spec/web.md, The rig: a path a rig names "is taken from the loaded file whose name is the path's last segment, whenever that file was loaded". */
+test("given an open rig that names a device not yet loaded and a line the page does not take, when the device's file is loaded, then the device is in its socket and the line is kept", async ({
   page,
 }) => {
   await openEarlyRig(page);
@@ -99,8 +100,7 @@ test("given an open rig that names a device not yet loaded and a line the page d
 
   await load(page, "late-card.toml", CARD);
 
-  await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
-  await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
   expect(await editorText(page)).toContain("PCIE3 = ");
-  await expect(page.locator("#notices")).toContainText("The change was not applied");
+  await expect(page.locator("#notices")).not.toContainText("The change was not applied");
 });
