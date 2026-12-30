@@ -251,6 +251,7 @@ function readingFault(entry: CatalogEntry): string {
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
   let chose = false;
+  const opened = editing;
   const before = { files, entries };
   const guarded = staying && refused && openRig() !== null;
   files = addLoaded(files, loaded);
@@ -278,7 +279,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
-      applyRig(`local/${name}`, entry);
+      applyAndFollow(`local/${name}`, entry);
       applied = true;
     }
   }
@@ -288,7 +289,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     if (open !== null && namesBoard(open)) applyRig(...open);
     else writeRig(false);
   }
-  if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
+  if (loaded.some((file) => `local/${file.name}` === opened && !kept.includes(file))) void openEditor(opened, keptNotices);
   else render();
 }
 
@@ -303,9 +304,24 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   const own = Object.keys(loaded).map((path) => [path, entries[path]!] as const);
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
-  if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
-  if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
+  const reloaded = editing?.startsWith(root) ?? false;
+  if (lone && repositoryRigs.length === 1) applyAndFollow(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
+  if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
   else render();
+}
+
+/**
+ * Applies the rig in the file at `path`. When another rig is open in the editor and holds no text the page did not take,
+ * the editor shows this rig in its place, so that the rig open in the editor stays the rig being built.
+ */
+function applyAndFollow(path: string, entry: RigEntry): void {
+  const other = openRig() !== null && editing !== path;
+  if (other) settleEdit();
+  applyRig(path, entry);
+  if (!other || refused) return;
+  editing = path;
+  $("editor-path").textContent = path;
+  code?.show(files[path] ?? "");
 }
 
 /** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
@@ -531,7 +547,7 @@ document.addEventListener("click", (event) => {
   if (rig) {
     const path = rig.dataset.rig!;
     notices = [];
-    applyRig(path, entries[path] as RigEntry);
+    applyAndFollow(path, entries[path] as RigEntry);
     render();
     return;
   }
