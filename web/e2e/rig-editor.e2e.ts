@@ -462,3 +462,33 @@ test("given text typed a moment ago in the open rig, when a board is created, th
   await expect.poll(() => editorText(page)).toContain('board = "local/new-board.toml"');
   expect(await editorText(page)).toContain(typed);
 });
+
+test("given a card, when a rig that places it and the board the rig names are loaded together, then the card is in its socket", async ({
+  page,
+}) => {
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  const rig = `schema_version = "2.0.0"\nname = "Together"\nboard = "local/mine.toml"\n\n[bindings]\nPCIE1 = "local/new-card.toml"\n`;
+
+  await loadBoard(page, [{ name: "together.toml", text: rig }]);
+
+  await expect(page.locator('[data-board="local/mine.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-socket="PCIE1"]')).toContainText("New card");
+});
+
+test("given text typed a moment ago in a loaded file, when a file of its name is loaded, then the editor holds the loaded file", async ({
+  page,
+}) => {
+  const board = await readFile(new URL(`../../data/${STEEL}`, import.meta.url), "utf8");
+  await loadBoard(page);
+  await page.locator('[data-edit="local/mine.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/mine.toml");
+  const typed = await typeComment(page);
+  const revised = board.replace('model = "Z890 Steel Legend WiFi"', 'model = "Revised"');
+
+  await page.locator("#file").setInputFiles({ name: "mine.toml", mimeType: "application/toml", buffer: Buffer.from(revised) });
+
+  await expect.poll(() => editorText(page)).toContain('model = "Revised"');
+  expect(await editorText(page)).not.toContain(typed);
+  await expect(page.locator('[data-board="local/mine.toml"]')).toContainText("Revised");
+});
