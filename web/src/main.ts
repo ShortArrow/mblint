@@ -229,12 +229,29 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
-/** The bindings of the rig `open`, into sockets that hold nothing, to devices that the page reads now and did not read in `earlier`. */
+/** The bindings of the rig `open` to devices that the page reads now and did not read in `earlier`. */
 function gainedBindings(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): Record<string, string> {
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
     Object.entries(resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings).filter(([, path]) => read[path]?.kind === "device");
   const then = new Set(devices(earlier.files, earlier.entries).map(([socket]) => socket));
-  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket) && !(socket in bindings)));
+  return Object.fromEntries(devices(files, entries).filter(([socket]) => !then.has(socket)));
+}
+
+/**
+ * Places on `board` each device that the rig `open` names and that the page reads now and did not read in `earlier`,
+ * and says for each where it was placed or why it was not: its socket holds another part, or the board cannot be laid out with it.
+ */
+function placeLate(board: string, open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): void {
+  const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+  for (const [socket, path] of Object.entries(gainedBindings(open, earlier))) {
+    if (bindings[socket] === path) continue;
+    const placed = { ...bindings, [socket]: path };
+    const held = socket in bindings;
+    const fits = !held && laysOut(board, placed);
+    if (fits) bindings = placed;
+    const outcome = fits ? `placed in ${socket}` : held ? `not placed, ${socket} holds another part` : "not placed, the board cannot be laid out with it";
+    notices.push(`${last(open[0])} names ${last(path)}: ${outcome}`);
+  }
 }
 
 /** Whether `board` can be laid out with `placed` in its sockets. */
@@ -265,8 +282,8 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
- * When the load chose no board and applied no rig, the devices in it that the open rig names are placed in the sockets the rig names
- * and that hold nothing, if the rig names the chosen board and the board can be laid out with all of them; otherwise none is placed.
+ * When the load chose no board and applied no rig and the open rig names the chosen board, each device in the load that the rig names
+ * is placed in the socket the rig names, or the page says why it was not.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -309,10 +326,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     else writeRig(false);
   } else if (staying && !chose && !applied) {
     const open = openRig();
-    if (board !== null && open !== null && namesBoard(open)) {
-      const placed = { ...bindings, ...gainedBindings(open, before) };
-      if (laysOut(board, placed)) bindings = placed;
-    }
+    if (board !== null && open !== null && namesBoard(open)) placeLate(board, open, before);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
