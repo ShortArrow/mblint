@@ -78,8 +78,9 @@ function rigs(): [string, RigEntry][] {
 
 /** Whether the rig being built is the rig `entry` at `path` names, every path it names found. */
 function isApplied(path: string, entry: RigEntry): boolean {
-  const resolved = resolveRig(entry.board, entry.bindings, readable(), rootOf(path));
-  return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
+  const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
+  const found = resolved.missing.length === 0 && Object.keys(unreadable(resolved.bindings)).length === 0;
+  return board !== null && found && sameRig(resolved, { board, bindings });
 }
 
 function renderReport(report: Report | null): void {
@@ -195,7 +196,8 @@ function writeRig(keepUnloaded: boolean): void {
   const open = openRig();
   if (open === null || board === null) return;
   const [path, entry] = open;
-  const written = toWrite(entry, { board, bindings }, readable(), rootOf(path), keepUnloaded);
+  const left = keepUnloaded ? unreadable(resolveRig(entry.board, entry.bindings, files, rootOf(path)).bindings) : {};
+  const written = toWrite(entry, { board, bindings: { ...left, ...bindings } }, files, rootOf(path), keepUnloaded);
   const text = rebind(files[path]!, written.board, written.bindings);
   if (text === files[path]) return;
   files = { ...files, [path]: text };
@@ -229,6 +231,16 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
+/** Applies the rig open in the editor again, and says so, when it names a device that the page reads now and did not read in `earlier`. */
+function applyOpenRigAgain(earlier: { files: Files; entries: Record<string, CatalogEntry> }): void {
+  const open = openRig();
+  const gained = open === null ? [] : [...new Set(gainedDevices(open, earlier))];
+  if (open === null || gained.length === 0) return;
+  applyRig(...open);
+  const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+  notices.push(`${last(open[0])} applied again: ${gained.map(last).join(", ")} ${gained.length === 1 ? "was" : "were"} loaded`);
+}
+
 /** The paths of the devices that the rig `open` names and that the page reads now and did not read in `earlier`. */
 function gainedDevices(open: [string, RigEntry], earlier: { files: Files; entries: Record<string, CatalogEntry> }): string[] {
   const devices = (among: Files, read: Record<string, CatalogEntry>) =>
@@ -241,7 +253,7 @@ function gainedDevices(open: [string, RigEntry], earlier: { files: Files; entrie
 
 /** Whether the rig `open` names the chosen board. */
 function namesBoard(open: [string, RigEntry]): boolean {
-  return resolveRig(open[1].board, {}, readable(), rootOf(open[0])).board === board;
+  return resolveRig(open[1].board, {}, files, rootOf(open[0])).board === board;
 }
 
 /** Why `catalog` cannot read the file it read as `entry`, or the empty text when it can. */
@@ -300,13 +312,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     if (open !== null && namesBoard(open)) applyRig(...open);
     else writeRig(false);
   } else if (staying && !chose && !applied) {
-    const open = openRig();
-    const gained = open === null ? [] : gainedDevices(open, before);
-    if (open !== null && gained.length) {
-      applyRig(...open);
-      const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-      notices.push(`${last(open[0])} applied again: ${gained.map(last).join(", ")} ${gained.length === 1 ? "was" : "were"} loaded`);
-    }
+    applyOpenRigAgain(before);
   }
   if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
@@ -314,9 +320,11 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
 
 /**
  * Adds the files `loaded` from the repository whose prefix is `root` in place of those loaded from
- * it before, applying its rig when it holds exactly one and `lone` is true, and shows the change.
+ * it before, applying its rig when it holds exactly one and `lone` is true, or else the rig open in the editor
+ * again when the repository holds a device it names that the page did not read before, and shows the change.
  */
 function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
+  const before = { files, entries };
   files = withRepository(files, root, loaded);
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
@@ -324,6 +332,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
   if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
+  else if (!editing?.startsWith(root)) applyOpenRigAgain(before);
   if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
   else render();
 }
@@ -335,19 +344,19 @@ function applyRig(path: string, entry: RigEntry): void {
     const root = repositoryRoot(link.address);
     showLink(path.startsWith(root) ? path.slice(root.length) : null);
   }
-  const resolved = resolveRig(entry.board, entry.bindings, readable(), rootOf(path));
-  const absent = resolveRig(entry.board, entry.bindings, files, rootOf(path)).missing;
-  const unreadable = resolved.missing.filter((named) => !absent.includes(named));
+  const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
+  const left = unreadable(resolved.bindings);
   board = resolved.board;
-  bindings = resolved.bindings;
+  bindings = Object.fromEntries(Object.entries(resolved.bindings).filter(([socket]) => !(socket in left)));
   selected = null;
-  if (absent.length) notices.push(`${name} names files that were not loaded: ${absent.join(", ")}`);
-  if (unreadable.length) notices.push(`${name} names files that cannot be read: ${unreadable.join(", ")}`);
+  if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
+  const named = [...new Set(Object.keys(left).map((socket) => entry.bindings[socket]!))];
+  if (named.length) notices.push(`${name} names files that cannot be read: ${named.join(", ")}`);
 }
 
-/** The files the page can read: a rig takes no path from a file that cannot be read. */
-function readable(): Files {
-  return Object.fromEntries(Object.entries(files).filter(([path]) => entries[path]?.kind !== "invalid"));
+/** The bindings among `resolved` whose file the page cannot read: a rig installs none of them. */
+function unreadable(resolved: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(resolved).filter(([, path]) => entries[path]?.kind === "invalid"));
 }
 
 function chooseBoard(path: string): void {
