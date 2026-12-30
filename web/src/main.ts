@@ -279,8 +279,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
-      applyAndFollow(`local/${name}`, entry);
-      applied = true;
+      applied = applyAndFollow(`local/${name}`, entry) || applied;
     }
   }
   if (offer && applied) notices.push(PUBLISH_OFFER);
@@ -311,17 +310,22 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
 }
 
 /**
- * Applies the rig in the file at `path`. When another rig is open in the editor and holds no text the page did not take,
- * the editor shows this rig in its place, so that the rig open in the editor stays the rig being built.
+ * Applies the rig in the file at `path` and returns whether it did. When another rig is open in the editor, an edit to it
+ * still waiting is taken first; if it then holds text the page did not take, the rig is not applied and the page says the
+ * change was not applied; otherwise the editor shows the applied rig in its place, and the page says so.
  */
-function applyAndFollow(path: string, entry: RigEntry): void {
-  const other = openRig() !== null && editing !== path;
-  if (other) settleEdit();
+function applyAndFollow(path: string, entry: RigEntry): boolean {
+  const was = openRig() !== null && editing !== path ? editing : null;
+  if (was !== null) settleEdit();
+  if (was !== null && rigTextNotTaken()) return false;
   applyRig(path, entry);
-  if (!other || refused) return;
+  if (was === null) return true;
+  const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
   editing = path;
   $("editor-path").textContent = path;
   code?.show(files[path] ?? "");
+  notices.push(`${last(path)} was applied and is open in the editor in place of ${last(was)}.`);
+  return true;
 }
 
 /** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
