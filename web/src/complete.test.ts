@@ -223,12 +223,24 @@ describe("complete in a rig", () => {
     expect(inRig(`${HEAD}PCIE1 = "x"\n"PCIEX16(G5)_1" = "y"\n|`)).toEqual(["M2_1"]);
   });
 
+  it("reads the board and the bound sockets in single quotes as well", () => {
+    expect(inRig(`board = 'boards/a.toml'\n[bindings]\nPCIE1 = 'x'\n'PCIEX16(G5)_1' = "y"\n|`)).toEqual(["M2_1"]);
+    expect(inRig(`board = 'boards/a.toml'\nbindings = { PCIE1 = 'x', | }`)).toEqual(['"PCIEX16(G5)_1"', "M2_1"]);
+  });
+
   it("offers for a socket the devices it takes", () => {
     expect(inRig(`${HEAD}PCIE1 = "|`)).toEqual(['"devices/gpu.toml"', '"local/nic.toml"']);
     expect(inRig(`${HEAD}"PCIEX16(G5)_1" = |`)).toEqual(['"devices/gpu.toml"']);
     expect(inRig(`${HEAD}M2_1 = "|`)).toEqual([]);
     expect(inRig(`${HEAD}"PCIE1.INNER" = "|`)).toEqual([]);
     expect(inRig(`${HEAD}toString = "|`)).toEqual([]);
+  });
+
+  it("offers for a socket whose id holds a space the devices it takes", () => {
+    const spaced = () => ({ boards: [], sockets: { "SLOT 1": ["devices/gpu.toml"] } });
+    const doc = `${HEAD}"SLOT 1" = `;
+
+    expect(complete(rig, doc, doc.length, spaced)?.options.map((o) => o.label)).toEqual(['"devices/gpu.toml"']);
   });
 
   it("offers the same inside braces on one line", () => {

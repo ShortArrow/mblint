@@ -23,11 +23,17 @@ export type Option = { label: string; info?: string };
 type Tables = Map<string, Map<string, string>>;
 
 const HEADER = /^\s*\[\[?\s*(.*?)\s*\]\]?\s*(#.*)?$/;
-const ASSIGNMENT = /^\s*("[^"]*"|[\w.-]+)\s*=\s*(?:"([^"]*)"|(true|false|-?\d+))/;
+const ASSIGNMENT = /^\s*("[^"]*"|'[^']*'|[\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(true|false|-?\d+))/;
 
 /** The segments of a dotted key, each without the quotes around it. */
 function segments(key: string): string[] {
   return [...key.matchAll(/"([^"]*)"|'([^']*)'|([^.\s]+)/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
+}
+
+/** The key's segments and the simple value that `text` assigns, or null when it assigns none. */
+function assignment(text: string): { path: string[]; value: string } | null {
+  const found = ASSIGNMENT.exec(text);
+  return found && { path: segments(found[1]!), value: found[2] ?? found[3] ?? found[4]! };
 }
 
 /** The simple values of every table in `lines`. */
@@ -41,12 +47,11 @@ function tables(lines: string[]): Tables {
       if (!found.has(table)) found.set(table, new Map());
       continue;
     }
-    const assignment = ASSIGNMENT.exec(line);
-    if (assignment) {
-      const path = segments(assignment[1]!);
-      const key = [table, ...path.slice(0, -1)].filter(Boolean).join(".");
+    const assigned = assignment(line);
+    if (assigned) {
+      const key = [table, ...assigned.path.slice(0, -1)].filter(Boolean).join(".");
       if (!found.has(key)) found.set(key, new Map());
-      found.get(key)!.set(path.at(-1)!, assignment[2] ?? assignment[3]!);
+      found.get(key)!.set(assigned.path.at(-1)!, assigned.value);
     }
   }
   return found;
@@ -189,8 +194,8 @@ type Braces = { key: string; line: string; written: Map<string, string> };
 function braces(before: string, after: string): Braces | null {
   const opened = /^([^={]*)=\s*\{([^{}]*)$/.exec(before);
   if (!opened) return null;
-  const entries = (opened[2]! + after.split("}", 1)[0]!).split(",").map((entry) => ASSIGNMENT.exec(entry));
-  const written = entries.flatMap((entry) => (entry ? [[segments(entry[1]!).join("."), entry[2] ?? entry[3]!] as [string, string]] : []));
+  const entries = (opened[2]! + after.split("}", 1)[0]!).split(",").map(assignment);
+  const written = entries.flatMap((entry) => (entry ? [[entry.path.join("."), entry.value] as [string, string]] : []));
   return { key: opened[1]!, line: opened[2]!.replace(/^.*,/, ""), written: new Map(written) };
 }
 
@@ -226,12 +231,12 @@ export function complete(
   const rig = names?.(written.get("")!.get("board") ?? "");
 
   const equals = line.indexOf("=");
-  const typed = equals < 0 ? /^\s*("[^"]*|[\w.-]*)$/.exec(line)?.[1] : segments(line.slice(0, equals)).join(".");
+  const typed = equals < 0 ? /^\s*("[^"]*|[\w.-]*)$/.exec(line)?.[1] : "";
   if (typed === undefined) return null;
   const quoted = typed.startsWith('"');
-  const dotted = quoted ? [] : segments(typed);
+  const dotted = quoted ? [] : segments(equals < 0 ? typed : line.slice(0, equals));
   const prefix = quoted ? typed : equals < 0 && !typed.endsWith(".") ? (dotted.pop() ?? "") : "";
-  const key = equals < 0 ? null : dotted.pop()!;
+  const key = equals < 0 ? null : (dotted.pop() ?? "");
   const path = [...scope, ...dotted];
 
   let at: Schema | undefined = root;
