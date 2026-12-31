@@ -11,6 +11,7 @@ const socket = (parent: string, slot_index: number | null = null): LayoutNode =>
   disabled: false,
   offers: null,
   needs: null,
+  card: null,
 });
 
 describe("bracket", () => {

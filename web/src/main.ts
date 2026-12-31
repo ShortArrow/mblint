@@ -27,7 +27,7 @@ import {
   themeChoice,
   toggleTheme,
 } from "./theme";
-import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, PUBLISH_OFFER } from "./view";
+import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
 
 const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
@@ -92,9 +92,9 @@ function renderReport(report: Report | null): void {
   $("links").innerHTML = linksHtml(report);
 }
 
-/** Draws the bracket from the rig as last laid out and checked, with the sockets that take the selected part marked. */
+/** Draws the bracket and the plan of the PCIe slots from the rig as last laid out and checked, with the sockets that take the selected part marked. */
 function renderBracket(): void {
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries);
 }
 
 function render(): void {
@@ -122,7 +122,7 @@ function render(): void {
           editable(
             `<button type="button" class="part ${selected === path ? "selected" : ""}" draggable="true" data-part="${escape(path)}">
           <span class="chip" style="background:${colour(path)}"></span>
-          <span><b>${escape(device.name)}</b><small class="mono">${escape(interfaceText(device))}${path.startsWith("local/") ? " · loaded" : ""}</small></span>
+          <span><b>${device.name}</b><small class="mono">${escape(interfaceText(device))}${path.startsWith("local/") ? " · loaded" : ""}</small></span>
         </button>`,
             path,
             editing,
@@ -299,7 +299,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
   for (const { name } of taken) {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
-      notices.push(name);
+      notices.push(`${name}: ${entry.message}`);
     } else if (entry.kind === "board" && staying) {
       if (name !== last || `local/${name}` === board) continue;
       chose = true;
@@ -309,6 +309,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       bindings = {};
     } else if (entry.kind === "board") {
       showLink(null);
+      board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
       applyBrought(`local/${name}`);
@@ -402,6 +403,7 @@ function applyRig(path: string, entry: RigEntry): void {
   board = resolved.board;
   bindings = resolved.bindings;
   selected = null;
+  if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
 }
 
 /** The notices of the last action, then one for each binding the bracket and the report leave out because the page cannot read its file. */
@@ -558,7 +560,7 @@ document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
-for (const name of LISTS) showList(name, flag(readPref(FLAG_KEYS[name]), true));
+for (const name of LISTS) showList(name, name !== "rigs" || flag(readPref(FLAG_KEYS[name]), true));
 sizePanes();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (themeChoice(storedTheme()) === "system") applyTheme("system");
@@ -680,6 +682,7 @@ document.addEventListener("drop", (event) => {
   if (!transfer) return;
   event.preventDefault();
   if (transfer.files.length) {
+    void load(transfer.files);
     return;
   }
   const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target")?.dataset.socket;
