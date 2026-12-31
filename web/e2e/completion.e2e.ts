@@ -110,3 +110,39 @@ test("given a board is open in the editor, when the user types the start of a US
 
   await expect(lastLine(page)).toHaveText('parent = "unknown"');
 });
+
+/** The text of a board with a mux, a socket under it, a socket elsewhere and one mode of the mux, up to where a line of the mode is typed. */
+const MODE = [
+  '[nodes.mux_a]\ntype = "mux"',
+  '[nodes.PCIE1]\ntype = "socket"\nparent = "mux_a"',
+  '[nodes.M2_1]\ntype = "socket"\nparent = "root_cpu"',
+  '[nodes.PCIE2]\ntype = "socket"\nparent = "root_cpu"',
+  "[[nodes.mux_a.modes]]\n",
+].join("\n\n");
+
+test("given a board that defines sockets is open in the editor, when the user types the start of the socket a mux's mode tests, then the editor offers the socket and completes it", async ({ page }) => {
+  await type(page, "board", MODE, 'when = { socket = "M2');
+
+  await expect(offer(page, '"M2_1"')).toBeVisible();
+  await offer(page, '"M2_1"').click();
+
+  await expect(lastLine(page)).toHaveText('when = { socket = "M2_1"');
+});
+
+test("given a board that defines sockets is open in the editor, when the user types the start of a socket a mux's mode disables, then the editor offers the socket and completes it", async ({ page }) => {
+  await type(page, "board", MODE, 'disables = ["M2');
+
+  await expect(offer(page, '"M2_1"')).toBeVisible();
+  await offer(page, '"M2_1"').click();
+
+  await expect(lastLine(page)).toHaveText('disables = ["M2_1"');
+});
+
+test("given a board with a socket under a mux and one elsewhere is open in the editor, when the user types a key of the lanes a mode allocates, then the editor offers the socket under the mux alone and completes it", async ({ page }) => {
+  await type(page, "board", MODE, "allocate = { P");
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li")).toHaveText(["PCIE1"]);
+
+  await offer(page, "PCIE1").click();
+
+  await expect(lastLine(page)).toHaveText("allocate = { PCIE1");
+});
