@@ -62,16 +62,19 @@ let link: { address: Address; rig: string | null } | null = null;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The catalog's `[path, board]` pairs in catalog enumeration order. */
 function boards(): [string, Extract<CatalogEntry, { kind: "board" }>][] {
   return Object.entries(entries).flatMap(([path, entry]) => (entry.kind === "board" ? [[path, entry]] : []));
 }
 
+/** The catalog's `[path, device]` pairs sorted by device name using `localeCompare`. */
 function devices(): [string, Device][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, Device][] => (entry.kind === "device" ? [[path, entry]] : []))
     .sort(([, a], [, b]) => a.name.localeCompare(b.name));
 }
 
+/** The catalog's `[path, rig]` pairs sorted by rig name using `localeCompare`. */
 function rigs(): [string, RigEntry][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, RigEntry][] => (entry.kind === "rig" ? [[path, entry]] : []))
@@ -84,6 +87,7 @@ function isApplied(path: string, entry: RigEntry): boolean {
   return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
 }
 
+/** Shows the report's status, findings and links. A null report clears the status and shows empty-state messages. */
 function renderReport(report: Report | null): void {
   const status = $("status");
   status.className = `status ${report?.status ?? ""}`;
@@ -97,6 +101,11 @@ function renderBracket(): void {
   $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries);
 }
 
+/**
+ * Rebuilds the catalog and selects the first board if needed.
+ * Lays out and checks the rig without unreadable bindings, adds the error
+ * to the notices if either step fails and redraws the page.
+ */
 function render(): void {
   entries = catalog(files);
   if (board !== null && entries[board]?.kind !== "board") board = null;
@@ -175,6 +184,7 @@ function rigTextNotTaken(): boolean {
   return true;
 }
 
+/** Settles pending edits and stops if the open rig has rejected text. Otherwise installs `part` in `socket`, updates the open rig if possible and redraws. */
 function install(socket: string, part: string): void {
   settleEdit();
   if (rigTextNotTaken()) return;
@@ -214,6 +224,11 @@ function settleEdit(): void {
   takeEdit();
 }
 
+/**
+ * Reads files with plain names, reports rejected names and adds the files under `local/`.
+ * Keeps readable files over invalid replacements. Applies a loaded rig or switches
+ * to a different loaded board if the open rig allows it.
+ */
 async function load(fileList: FileList | File[]): Promise<void> {
   const chosen = [...fileList];
   const refused = chosen.filter((file) => !isLoadableName(file.name));
@@ -416,6 +431,11 @@ function unreadable(resolved: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(resolved).filter(([, path]) => entries[path]?.kind === "invalid"));
 }
 
+/**
+ * Does nothing if `path` is already selected. Otherwise takes any pending edit first.
+ * If the open rig has rejected text, keeps the current board. Otherwise switches
+ * boards, clears bindings, updates the open rig and redraws.
+ */
 function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();

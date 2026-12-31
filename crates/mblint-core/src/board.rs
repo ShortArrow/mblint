@@ -11,8 +11,9 @@ use crate::protocol::Protocol;
 
 /// A motherboard as declared in `boards/<vendor>/<model>.toml`.
 ///
-/// Nodes are keyed by their id, which contains no `.`; every non-root node names its upstream
-/// node in `parent`.
+/// Nodes are keyed by id. Valid ids contain no `.` and cannot be `unknown`.
+/// Nodes other than roots and controllers name their upstream node in `parent`,
+/// except that a `usb_c` or `usb_a` socket may set `parent` to `"unknown"`.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Board {
@@ -223,7 +224,8 @@ impl Socket {
         }
     }
 
-    /// The PCIe generation the socket's wiring is limited to; `None` if it states none.
+    /// The PCIe generation the socket's wiring is limited to; `None` if it states none or is not a
+    /// PCIe or M.2 slot.
     pub fn generation(&self) -> Option<u8> {
         match self {
             Socket::PcieSlot(slot) => slot.generation,

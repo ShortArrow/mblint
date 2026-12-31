@@ -50,6 +50,7 @@ function tables(lines: string[]): Tables {
   return found;
 }
 
+/** The definition in `root` that `schema` refers to by `$ref`, or undefined when it refers to none. */
 function deref(root: Schema, schema: Schema): Schema | undefined {
   return schema.$ref === undefined ? undefined : root.$defs?.[schema.$ref.replace("#/$defs/", "")];
 }
