@@ -300,6 +300,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
  * it before, applying its rig when it holds exactly one and `lone` is true, and shows the change.
  */
 function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
+  settleEdit();
   files = withRepository(files, root, loaded);
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
@@ -328,13 +329,12 @@ function applyChosen(path: string): void {
 }
 
 /**
- * Applies the rig at `path` that a load or the page's address brings. When another rig is open in the editor, an edit to
- * it still waiting is taken first; then, unless it holds text the page did not take, the editor shows the applied rig in
+ * Applies the rig at `path` that a load or the page's address brings, once the load has taken any edit still waiting.
+ * When another rig is open in the editor and holds no text the page did not take, the editor shows the applied rig in
  * its place and the page says so. Text not taken stays in the editor with its rig.
  */
 function applyBrought(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
-  if (was !== null) settleEdit();
   applyRig(path, entries[path] as RigEntry);
   if (was !== null && !refused) follow(path, was);
 }
