@@ -3,7 +3,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
-import { Annotation, Compartment } from "@codemirror/state";
+import { Annotation } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { complete, faultPosition } from "./complete";
@@ -17,8 +17,6 @@ const SCHEMAS: Record<string, object> = { board, device, rig };
 export type CodeEditor = {
   /** Shows `text`, without reporting it as an edit. */
   show(text: string): void;
-  /** Shows `text` as the text of another file, without reporting it as an edit: undo does not reach back past it. */
-  open(text: string): void;
   /** The text being edited. */
   text(): string;
   /** Marks the line `message` names, or clears the mark when `message` is null. */
@@ -65,12 +63,11 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
       validFor: /^"?[\w-]*$/,
     };
   };
-  const past = new Compartment();
   const view = new EditorView({
     parent,
     extensions: [
       lineNumbers(),
-      past.of(history()),
+      history(),
       StreamLanguage.define(toml),
       syntaxHighlighting(classHighlighter),
       autocompletion({ override: [source] }),
@@ -86,14 +83,6 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
   return {
     show(text) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, annotations: shown.of(true) });
-    },
-    open(text) {
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text },
-        annotations: shown.of(true),
-        effects: past.reconfigure([]),
-      });
-      view.dispatch({ effects: past.reconfigure(history()) });
     },
     text: () => view.state.doc.toString(),
     mark(message) {
