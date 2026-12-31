@@ -52,6 +52,8 @@ let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
 let held = false;
+/** The path of the rig applied last, or null before the first. */
+let appliedRig: string | null = null;
 let refused = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
@@ -147,7 +149,9 @@ function render(): void {
   nodes = null;
   report = null;
   if (board !== null) {
-    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, bindings) };
+    const left = unreadable(bindings);
+    const shown = Object.fromEntries(Object.entries(bindings).filter(([socket]) => !Object.hasOwn(left, socket)));
+    const rigFiles = { ...files, [RIG_PATH]: rigToml(board, shown) };
     try {
       nodes = layout(rigFiles, RIG_PATH);
       report = check(rigFiles, RIG_PATH);
@@ -157,7 +161,7 @@ function render(): void {
   }
   renderBracket();
   renderReport(report);
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
 }
 
 /**
@@ -167,7 +171,7 @@ function render(): void {
 function rigTextNotTaken(): boolean {
   if (!refused || openRig() === null) return false;
   notices = [...notices.filter((notice) => notice !== RIG_TEXT_NOT_TAKEN), RIG_TEXT_NOT_TAKEN];
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
   return true;
 }
 
@@ -229,6 +233,31 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
   return later.kind === "invalid" && earlier !== undefined && earlier.kind !== "invalid";
 }
 
+/**
+ * Applies the rig open in the editor again, keeping the part chosen to place, and says so, when a file among `loaded` now supplies a path it names
+ * that no file supplied in `earlier`. While the editor holds text the page did not take and another rig is the one being built, that
+ * rig stays: taking the text applies the open rig.
+ */
+function applyOpenRigAgain(earlier: { files: Files }, loaded: string[]): void {
+  const open = openRig();
+  const gained = open === null ? [] : [...new Set(newlySupplied(open, earlier))].filter((path) => loaded.includes(path));
+  if (open === null || gained.length === 0 || (refused && appliedRig !== open[0])) return;
+  const chosen = selected;
+  applyRig(...open);
+  selected = chosen;
+  const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+  notices.push(`${last(open[0])} applied again: ${gained.map(last).join(", ")} ${gained.length === 1 ? "was" : "were"} loaded`);
+}
+
+/** The files that supply a path the rig `open` names for a socket, where in `earlier` none did. */
+function newlySupplied(open: [string, RigEntry], earlier: { files: Files }): string[] {
+  const supplied = (among: Files) => resolveRig(open[1].board, open[1].bindings, among, rootOf(open[0])).bindings;
+  const then = supplied(earlier.files);
+  return Object.entries(supplied(files))
+    .filter(([socket]) => !Object.hasOwn(then, socket))
+    .map(([, path]) => path);
+}
+
 /** Whether the rig `open` names the chosen board. */
 function namesBoard(open: [string, RigEntry]): boolean {
   return resolveRig(open[1].board, {}, files, rootOf(open[0])).board === board;
@@ -247,6 +276,8 @@ function readingFault(entry: CatalogEntry): string {
  * not when it is the chosen board, and not when the rig open in the editor holds text the page did not take.
  * When the load applied no rig, that choice is written into the open rig, or the page says it was not made;
  * the open rig is applied in place of that when the board chosen is the one it names.
+ * When the load holds no board and applied no rig, the open rig is applied if the load holds a file it names,
+ * and the page says so.
  */
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
@@ -290,6 +321,11 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     const open = openRig();
     if (open !== null && namesBoard(open)) applyRig(...open);
     else writeRig(false);
+  } else if (staying && last === undefined && !applied) {
+    applyOpenRigAgain(
+      before,
+      taken.map(({ name }) => `local/${name}`),
+    );
   }
   if (loaded.some((file) => `local/${file.name}` === opened && !kept.includes(file))) void openEditor(opened, keptNotices);
   else render();
@@ -297,10 +333,14 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
 
 /**
  * Adds the files `loaded` from the repository whose prefix is `root` in place of those loaded from
- * it before, applying its rig when it holds exactly one and `lone` is true, and shows the change.
+ * it before, and shows the change. `named` is the path in the folder that the page's address gives for a rig, or null.
+ * Without it, the repository's rig is applied when it holds exactly one. When no rig of the repository is applied, here
+ * or by the caller for `named`, the rig open in the editor is applied again if the repository holds a file it names that
+ * none supplied before.
  */
-function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
+function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], named: string | null): void {
   settleEdit();
+  const before = { files, entries };
   files = withRepository(files, root, loaded);
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
@@ -308,7 +348,9 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
   const reloaded = editing?.startsWith(root) ?? false;
-  if (lone && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
+  const awaited = named !== null && entries[root + named]?.kind === "rig";
+  if (named === null && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
+  else if (!reloaded && !awaited) applyOpenRigAgain(before, Object.keys(loaded));
   if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
   else render();
 }
@@ -349,8 +391,9 @@ function follow(path: string, was: string): void {
   notices.push(`${path} was applied and is open in the editor in place of ${was}.`);
 }
 
-/** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
+/** Chooses the board of the rig in the file at `path` and takes its bindings, noting the paths no file supplies. */
 function applyRig(path: string, entry: RigEntry): void {
+  appliedRig = path;
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
     const root = repositoryRoot(link.address);
@@ -361,6 +404,16 @@ function applyRig(path: string, entry: RigEntry): void {
   bindings = resolved.bindings;
   selected = null;
   if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
+}
+
+/** The notices of the last action, then one for each binding the bracket and the report leave out because the page cannot read its file. */
+function shownNotices(): typeof notices {
+  return [...notices, ...Object.entries(unreadable(bindings)).map(([socket, path]) => `${socket} is left out: ${path} cannot be read`)];
+}
+
+/** The bindings among `resolved` whose file the page cannot read: the bracket and the report leave them out. */
+function unreadable(resolved: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(resolved).filter(([, path]) => entries[path]?.kind === "invalid"));
 }
 
 function chooseBoard(path: string): void {
@@ -651,7 +704,7 @@ $("export").addEventListener("click", () => {
   const name = (marked?.[1].name ?? "rig").replace(/[^\w.-]/g, "_");
   save(new Blob([zip(rigBundle(files, board, bindings, name))], { type: "application/zip" }), `${name}.zip`);
   notices = [...notices.filter((notice) => notice !== PUBLISH_OFFER), PUBLISH_OFFER];
-  $("notices").innerHTML = noticesHtml(notices);
+  $("notices").innerHTML = noticesHtml(shownNotices());
 });
 
 $("editor-close").addEventListener("click", () => void openEditor(null));
@@ -722,15 +775,15 @@ function showLink(rig: string | null): void {
 
 /**
  * Loads the folder `at` from GitHub and names it in the page's address, applying its rig when it
- * holds exactly one unless `lone` is false; why it was not loaded, or null.
+ * holds exactly one and the address gives no path `named` for a rig; why it was not loaded, or null.
  */
-async function loadFolder(at: Address, lone = true): Promise<string | null> {
+async function loadFolder(at: Address, named: string | null = null): Promise<string | null> {
   try {
     const root = await fetchRoot(at, (url) => fetch(url));
     if ("refused" in root) return root.refused;
     link = { address: at, rig: null };
     showLink(null);
-    addRepository(repositoryRoot(at), root.files, root.skipped, lone);
+    addRepository(repositoryRoot(at), root.files, root.skipped, named);
     return null;
   } catch {
     return "GitHub could not be reached.";
@@ -746,7 +799,7 @@ async function openLink(): Promise<void> {
     render();
     return;
   }
-  const refused = await loadFolder(named.address, named.rig === null);
+  const refused = await loadFolder(named.address, named.rig);
   if (refused !== null) notices = [...notices, refused];
   else if (named.rig !== null) {
     const path = repositoryRoot(named.address) + named.rig;
