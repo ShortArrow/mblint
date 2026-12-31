@@ -131,10 +131,22 @@ export function quotedRest(after: string): number {
 }
 
 /**
+ * The parents a board that wrote `written` may name for its node `id`: the roots, muxes and bridges
+ * it defines except the node itself, and `"unknown"` as well for a USB socket.
+ */
+function parents(written: Tables, id: string): string[] {
+  const type = (node: string) => written.get(`nodes.${node}`)?.get("type") ?? "";
+  const nodes = [...written.keys()].map((path) => path.split(".")).filter((path) => path.length === 2 && path[0] === "nodes");
+  const defined = nodes.map((path) => path[1]!).filter((node) => node !== id && ["root", "mux", "bridge"].includes(type(node)));
+  const usb = ["usb_c", "usb_a"].includes(written.get(`nodes.${id}`)?.get("category") ?? "");
+  return [...defined, ...(usb ? ["unknown"] : [])].map((node) => JSON.stringify(node));
+}
+
+/**
  * What to offer at `pos` in the TOML text `doc` of a file that `schema` describes: the keys its
- * table may hold that are not yet written, or the listed values of the key being assigned, from the
- * start of the word being typed. `null` inside a table header or an inline table, after a value that
- * is complete, or under a key the schema does not know.
+ * table may hold that are not yet written, the listed values of the key being assigned, or the nodes
+ * the file defines for a node's `parent`, in place of the word being typed. `null` inside a table
+ * header or an inline table, after a value that is complete, or under a key the schema does not know.
  */
 export function complete(schema: object, doc: string, pos: number): { from: number; options: Option[] } | null {
   const root = schema as Schema;
@@ -174,7 +186,8 @@ export function complete(schema: object, doc: string, pos: number): { from: numb
   const field = child(root, at, key, fixed, inArray);
   if (field === undefined) return null;
   const word = typing(value);
-  const labels = values(root, field);
+  const node = path.length === 2 && path[0] === "nodes" && key === "parent" ? path[1]! : null;
+  const labels = node === null ? values(root, field) : parents(written, node);
   if (word === null || (!word.startsWith('"') && labels.includes(word))) return null;
   return { from: pos - word.length, options: labels.map((label) => ({ label })) };
 }

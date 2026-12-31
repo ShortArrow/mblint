@@ -92,3 +92,21 @@ test("given the user has typed the whole of a flag's value, when the user presse
   await expect(page.locator("#editor .cm-line").nth(3)).toHaveText("open_ended = true");
   await expect(page.locator("#editor .cm-line")).toHaveCount(5);
 });
+
+test("given a board that defines a root is open in the editor, when the user types the start of a socket's parent, then the editor offers the root and completes it", async ({ page }) => {
+  await type(page, "board", '[nodes.root_cpu]\ntype = "root"\n\n[nodes.PCIE1]\ntype = "socket"\ncategory = "pcie_slot"\nparent = ', '"root');
+
+  await expect(offer(page, '"root_cpu"')).toBeVisible();
+  await offer(page, '"root_cpu"').click();
+
+  await expect(lastLine(page)).toHaveText('parent = "root_cpu"');
+});
+
+test("given a board is open in the editor, when the user types the start of a USB socket's parent, then the editor offers an unknown parent and completes it", async ({ page }) => {
+  await type(page, "board", '[nodes.PORT]\ntype = "socket"\ncategory = "usb_c"\nparent = ', '"unk');
+
+  await expect(offer(page, '"unknown"')).toBeVisible();
+  await offer(page, '"unknown"').click();
+
+  await expect(lastLine(page)).toHaveText('parent = "unknown"');
+});

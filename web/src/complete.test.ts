@@ -53,6 +53,29 @@ describe("complete", () => {
     expect(offered(board, '[nodes.s]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = |')).toEqual(["true", "false"]);
   });
 
+  it("offers as a parent the roots, muxes and bridges the file defines, and not the node itself", () => {
+    const text = [
+      '[nodes.root_cpu]\ntype = "root"',
+      '[nodes.mux_a]\ntype = "mux"\nparent = |',
+      '[[nodes.mux_a.modes]]\nwhen = { socket = "PCIE1", is = "empty" }',
+      '[nodes.bridge_a]\ntype = "bridge"',
+      '[nodes.sata]\ntype = "controller"',
+      '[nodes.PCIE1]\ntype = "socket"\ncategory = "pcie_slot"',
+    ].join("\n\n");
+
+    expect(offered(board, text)).toEqual(['"root_cpu"', '"bridge_a"']);
+    expect(offered(board, text.replace("parent = |", "") + "\nparent = |")).toEqual(['"root_cpu"', '"mux_a"', '"bridge_a"']);
+  });
+
+  it("offers an unknown parent as well for a USB socket alone", () => {
+    const socket = (category: string) =>
+      offered(board, `[nodes.root_cpu]\ntype = "root"\n\n[nodes.PORT]\ntype = "socket"\ncategory = "${category}"\nparent = |`);
+
+    expect(socket("usb_c")).toEqual(['"root_cpu"', '"unknown"']);
+    expect(socket("usb_a")).toEqual(['"root_cpu"', '"unknown"']);
+    expect(socket("sata_port")).toEqual(['"root_cpu"']);
+  });
+
   it("starts the completion at the word being typed", () => {
     const doc = '[nodes.x]\ncategory = "pc';
 
