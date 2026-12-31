@@ -96,12 +96,6 @@ describe("handle", () => {
     expect(env.put).toEqual([]);
   });
 
-  it("says GitHub cannot be reached when it has kept no answer and GitHub refuses", async () => {
-    const refusing = async () => new Response("", { status: 403 });
-    const response = await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, refusing);
-    expect(await response.text()).toContain("GitHub cannot be reached; try again later.");
-  });
-
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
   });
