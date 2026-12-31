@@ -82,6 +82,47 @@ describe("complete", () => {
     expect(complete(board, doc, doc.length)?.from).toBe(doc.length - 3);
   });
 
+  describe("in a mode of a mux", () => {
+    const text = (mode: string) =>
+      [
+        '[nodes.root_cpu]\ntype = "root"',
+        '[nodes.mux_a]\ntype = "mux"\nparent = "root_cpu"',
+        `[[nodes.mux_a.modes]]\n${mode}`,
+        '[nodes.bridge_a]\ntype = "bridge"\nparent = "mux_a"',
+        '[nodes.PCIE1]\ntype = "socket"\ncategory = "pcie_slot"\nparent = "mux_a"',
+        '[nodes.M2_1]\ntype = "socket"\ncategory = "m2_slot"\nparent = "root_cpu"',
+      ].join("\n\n");
+
+    it("offers the sockets the file defines for the socket of when and for disables", () => {
+      expect(offered(board, text('when = { socket = "|", is = "empty" }'))).toEqual(['"PCIE1"', '"M2_1"']);
+      expect(offered(board, text('when = { is = "empty", socket = |'))).toEqual(['"PCIE1"', '"M2_1"']);
+      expect(offered(board, text('disables = ["PCIE1", "|'))).toEqual(['"PCIE1"', '"M2_1"']);
+    });
+
+    it("offers for a key of allocate the sockets and bridges under the mux that are not yet written", () => {
+      expect(offered(board, text("allocate = { |"))).toEqual(["bridge_a", "PCIE1"]);
+      expect(offered(board, text("allocate = { PCIE1 = 8, |"))).toEqual(["bridge_a"]);
+      expect(offered(board, text("allocate = { br| = 4, PCIE1 = 8 }"))).toEqual(["bridge_a"]);
+    });
+
+    it("quotes an offered key that holds a parenthesis", () => {
+      const doc = text("allocate = { |").replaceAll("PCIE1", "x").replace("[nodes.x]", '[nodes."PCIEX16(G5)"]');
+
+      expect(offered(board, doc)).toEqual(["bridge_a", '"PCIEX16(G5)"']);
+      expect(offered(board, doc.replace("{ |", '{ "PC|'))).toEqual(['"bridge_a"', '"PCIEX16(G5)"']);
+    });
+
+    it("offers the keys and the listed values inside braces", () => {
+      expect(offered(board, text('when = { socket = "PCIE1", |'))).toEqual(["is", "protocol"]);
+      expect(offered(board, text('when = { socket = "PCIE1", is = "|" }'))).toEqual(['"empty"', '"occupied"']);
+    });
+
+    it("offers nothing after the closing brace, nor for a number", () => {
+      expect(offered(board, text('when = { socket = "PCIE1", is = "empty" }|'))).toEqual([]);
+      expect(offered(board, text("allocate = { PCIE1 = |"))).toEqual([]);
+    });
+  });
+
   it("offers nothing after a value that is complete", () => {
     expect(offered(board, '[nodes.x]\ncategory = "pcie_slot"|')).toEqual([]);
     expect(offered(board, '[nodes.x]\ncategory = "pcie_slot" |')).toEqual([]);
@@ -106,6 +147,7 @@ describe("complete", () => {
   it("offers nothing inside a table header, an inline table or a key it does not know", () => {
     expect(offered(board, "[nod|")).toEqual([]);
     expect(offered(board, "[nodes.x]\nwhen = { |")).toEqual([]);
+    expect(offered(board, '[nodes.x]\ntype = "mux"\nmodes = [{ when = { |')).toEqual([]);
     expect(offered(board, "[nodes.x]\nnot_a_key.|")).toEqual([]);
   });
 });
