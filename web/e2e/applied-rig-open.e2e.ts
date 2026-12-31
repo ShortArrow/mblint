@@ -52,7 +52,7 @@ test("given a rig open in the editor, when another rig is applied from the rigs 
 
   await page.locator('[data-rig="local/b.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/b.toml");
-  await expect(page.locator("#notices")).toContainText("b.toml was applied and is open in the editor in place of a.toml.");
+  await expect(page.locator("#notices")).toContainText("local/b.toml was applied and is open in the editor in place of local/a.toml.");
   expect(await editorText(page)).toContain('name = "B"');
   await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
   await page.locator('[data-part="local/late-card.toml"]').click();
@@ -112,7 +112,7 @@ test("given an open rig that names a file not loaded and an edit to it still wai
 
   await page.locator('[data-rig="local/b.toml"]').click();
 
-  await expect(page.locator("#notices")).toContainText("b.toml was applied and is open in the editor in place of a.toml.");
+  await expect(page.locator("#notices")).toContainText("local/b.toml was applied and is open in the editor in place of local/a.toml.");
   await expect(page.locator("#notices")).not.toContainText("absent.toml");
 });
 
