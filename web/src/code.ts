@@ -1,4 +1,4 @@
-import { autocompletion, type Completion, type CompletionContext, completionKeymap, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
+import { autocompletion, completionKeymap, type CompletionContext } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
@@ -6,7 +6,7 @@ import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Annotation, Compartment } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
-import { complete, faultPosition, quotedRest } from "./complete";
+import { complete, faultPosition } from "./complete";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
@@ -49,13 +49,6 @@ const theme = EditorView.theme({
   ".cm-completionInfo": { maxWidth: "320px", whiteSpace: "pre-wrap" },
 });
 
-/** Writes the label of `chosen` over the text from `from` to `to`, and over the rest of the quoted value the cursor stands in. */
-function choose(view: EditorView, chosen: Completion, from: number, to: number): void {
-  const quoted = view.state.sliceDoc(from, from + 1) === '"';
-  const end = quoted ? to + quotedRest(view.state.sliceDoc(to, view.state.doc.lineAt(to).to)) : to;
-  view.dispatch({ ...insertCompletionText(view.state, chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
-}
-
 /**
  * An editor of TOML text in `parent`, coloured as TOML, completing keys and listed values from
  * the JSON Schema of the kind of file `kind()` names (`board`, `device` or `rig`), and calling
@@ -68,8 +61,8 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
     if (!found) return null;
     return {
       from: found.from,
-      options: found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" })),
-      validFor: (typed: string) => /^"?[\w-]*$/.test(typed) && !found.options.some(({ label }) => label === typed),
+      options: found.options.map(({ label, info }) => ({ label, info, type: label.startsWith('"') ? "enum" : "property" })),
+      validFor: /^"?[\w-]*$/,
     };
   };
   const past = new Compartment();
