@@ -152,9 +152,22 @@ fn occupied_slot_offers_its_allocation_and_needs_the_device_link() {
             "device": "devices/card.toml",
             "disabled": false,
             "offers": { "generation": 5, "lanes": 8 },
-            "needs": { "generation": 4, "lanes": 8 }
+            "needs": { "generation": 4, "lanes": 8 },
+            "card": { "thickness_slots": 1, "length_mm": 163 }
         })
     );
+}
+
+#[test]
+fn only_a_pcie_slot_with_a_card_in_it_gives_the_size_of_a_card() {
+    let layout = layout_of("PCI_E1 = \"devices/card.toml\"\nM2_SHARED = \"devices/card.toml\"\n");
+
+    assert_eq!(
+        layout["PCI_E1"]["card"],
+        json!({ "thickness_slots": 1, "length_mm": 163 })
+    );
+    assert_eq!(layout["PCI_E2"].get("card"), Some(&Value::Null));
+    assert_eq!(layout["M2_SHARED"].get("card"), Some(&Value::Null));
 }
 
 #[test]
