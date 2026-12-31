@@ -165,3 +165,17 @@ test("given an edit to the open rig still waiting, when a GitHub folder holding 
   await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
   await expect.poll(() => editorText(page)).toContain("# keep me");
 });
+
+test("given an edit to the open rig still waiting, when a new rig is made, then the first rig's file holds the edit", async ({ page }) => {
+  await openRigA(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n# keep me");
+
+  await page.locator("#new-rig").click();
+  await expect(page.locator("#editor-path")).not.toHaveText("local/a.toml");
+
+  await page.locator('[data-edit="local/a.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
+  await expect.poll(() => editorText(page)).toContain("# keep me");
+});
