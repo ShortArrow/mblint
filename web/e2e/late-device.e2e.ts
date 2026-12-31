@@ -233,3 +233,27 @@ test("given an open rig that names a device of the folder the address is loading
   await expect(page.locator("#notices")).toContainText("early.toml applied again: late-card.toml was loaded");
   await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
 });
+
+test("given an open rig with a line the page does not take and another rig applied by a load, when a device the open rig names is loaded, then the other rig stays the rig being built until the line is taken", async ({
+  page,
+}) => {
+  await openEarlyRig(page);
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.insertText("PCIE3 = ");
+  await expect(page.locator("#editor-error")).toBeVisible();
+  const other = 'schema_version = "2.0.0"\nname = "Other"\nboard = "boards/gigabyte/z890_aero_g.toml"\n\n[bindings]\n';
+  await load(page, "other.toml", other);
+  await expect(page.locator('[data-rig="local/other.toml"]')).toHaveClass(/selected/);
+
+  await load(page, "late-card.toml", CARD);
+
+  await expect(page.locator('[data-part="local/late-card.toml"]')).toBeVisible();
+  await expect(page.locator('[data-rig="local/other.toml"]')).toHaveClass(/selected/);
+  await expect(page.locator("#notices")).not.toContainText("applied again");
+
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  for (const _ of "PCIE3 = ") await page.keyboard.press("Backspace");
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+});
