@@ -20,7 +20,8 @@ export type Option = { label: string; info?: string };
 /** Simple values written in each table, keyed by the table's path joined with `.`. */
 type Tables = Map<string, Map<string, string>>;
 
-const HEADER = /^\s*\[\[?\s*(.*?)\s*\]\]?\s*(#.*)?$/;
+/** A table header, whose dotted key may hold a bracket only in quotes. No two parts of it match the same text, so a line is read once. */
+const HEADER = /^\s*\[\[?((?:"[^"]*"|'[^']*'|[^\]"'])*)\]\]?\s*(#.*)?$/;
 const ASSIGNMENT = /^\s*([\w.-]+)\s*=\s*(?:"([^"]*)"|(true|false|-?\d+))/;
 
 /** The segments of a dotted key, each without the quotes around it. */

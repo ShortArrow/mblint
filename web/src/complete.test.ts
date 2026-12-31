@@ -40,6 +40,18 @@ describe("complete", () => {
     expect(offered(device, 'type = "m2_module"\nphysical.|')).toEqual(expect.arrayContaining(["keys", "form_factor"]));
   });
 
+  it("offers in well under a second beside a line that opens a bracket and goes on with spaces", () => {
+    const doc = `note = """\n[${" ".repeat(3000)}\n"""\nve|`;
+    const start = performance.now();
+
+    expect(offered(board, doc)).toContain("vendor");
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it("reads a table header with spaces, a comment and a bracket inside a quoted name", () => {
+    expect(offered(board, '  [ nodes . "A]B" ]  # wide\ntype = "root"\n|')).toContain("lanes");
+  });
+
   it("offers the listed values of a field after =", () => {
     expect(offered(board, "[nodes.x]\ntype = |")).toEqual(['"root"', '"mux"', '"bridge"', '"socket"', '"controller"']);
     expect(offered(board, '[nodes.x]\ntype = "socket"\ncategory = "|')).toEqual(
