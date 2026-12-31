@@ -28,6 +28,7 @@ The web simulator runs at [mblint.shortarrow.jp](https://mblint.shortarrow.jp/).
 | [Command line](docs/spec/cli.md) | The `mblint` commands, their output and exit status |
 | [Web simulator](docs/spec/web.md) | The Wasm interface the web page calls |
 | [Open issues](docs/spec/open-issues.md) | What is still undecided |
+| [User actions](docs/user-actions.md) | User actions entered so far and their results |
 | [Contributing](docs/CONTRIBUTING.md) | Language, workflow and where things are written |
 
 ## License
