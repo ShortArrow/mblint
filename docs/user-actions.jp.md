@@ -21,3 +21,16 @@
 | WEB-73 | ページのアドレスは読み込めないフォルダーを指している。 | 利用者がそのアドレスを開く。 | ページはフォルダーを読み込めないことを示す。アドレスにフォルダーがないときと同じようにページが開く。 | `given the page's address names a folder that cannot be loaded, when the user opens the address, then the page reports the failure and opens as it would without the folder` |
 | WEB-74 | 利用者が GitHub から読み込む操作でフォルダーを読み込む。そこにある rig の一つを適用し、ページのアドレスを別の人に渡す。 | その人が自分のブラウザでそのアドレスを開く。 | 同じフォルダーが開き、同じ rig が適用される。 | `given the user loads a folder with the GitHub control and applies one of its rigs, when another person opens the address the user gives them in their own browser, then they see the same folder with the same rig applied` |
 | WEB-75 | ページのアドレスはフォルダーだけを指している。 | 利用者がそのフォルダーにある rig の一つを適用する。 | ページはその rig をアドレスに加える。 | `applying a rig of the folder adds it to the address, and choosing another board removes it` |
+
+## ディスクからファイルを読み込む
+
+テスト：[`web/e2e/load-files.e2e.ts`](../web/e2e/load-files.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-03 | ディスクにボード、デバイス、rig のいずれかの TOML ファイルがある。 | 利用者がファイルを読み込む操作でそのファイル一つだけを選ぶ。 | ページはボードならボードの一覧に加えてそのボードを選び、デバイスならパーツの一覧に加え、rig なら rig の一覧に加えて適用する。 | `given a board file on disk, when the user chooses that file alone with the file control, then the page adds the board to the boards and chooses it`<br>`given a device file on disk, when the user chooses that file alone with the file control, then the page adds the device to the parts`<br>`given a rig file on disk, when the user chooses that file alone with the file control, then the page adds the rig to the rigs and applies it` |
+| WEB-04 | ディスクにデバイスの TOML ファイルがある。 | 利用者がページ上の、ファイルを読み込む操作から離れたところにそのファイルをドロップする。 | ページはそのデバイスをパーツの一覧に加える。 | `given a device file on disk, when the user drops it on the page away from the file control, then the page adds the device to the parts` |
+| WEB-07 | ファイル名にバックスラッシュが含まれている。 | 利用者がそのファイルをページにドロップする。 | ページはそのファイルを加えず、そのことを示す。 | `given a file whose name contains a backslash, when the user drops it on the page, then the page does not add the file and says so` |
+| WEB-10 | 利用者が rig を組んでいる。ファイルの種類は「読めないもの」である。 | 利用者がそのファイルを読み込む。 | ページはファイル名とともにそのメッセージを知らせる。 | `given the user is building a rig, when the user loads a file whose kind is Invalid, then the page reports the file's message with its name` |
+| WEB-11 | rig はページにあるボードと二つのデバイスを名指している。一方のデバイスはページにある。もう一方のデバイスのパスはページになく、そのパスの最後の部分と同じ名前の読み込み済みのファイルもない。 | 利用者がその rig を読み込む。 | ページは見つからないデバイスのパスを名前を挙げて知らせる。 | `given a rig names a board and a device the page has and another device it cannot find by path or file name, when the user loads the rig, then the page reports the missing device's path by name` |
+| WEB-12 | rig が名指すボードのパスはページになく、そのパスの最後の部分と同じ名前の読み込み済みのファイルもない。 | 利用者がその rig を読み込む。 | ページは見つからないボードのパスを名前を挙げて知らせる。 | `given a rig names a board the page cannot find by path or file name, when the user loads the rig, then the page reports the missing board's path by name` |
