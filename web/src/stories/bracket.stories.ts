@@ -36,6 +36,7 @@ function socket(socket: Partial<Socket> = {}): Socket {
     disabled: false,
     offers: { generation: 5, lanes: 16 },
     needs: null,
+    card: null,
     ...socket,
   };
 }

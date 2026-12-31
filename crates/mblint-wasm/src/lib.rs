@@ -47,7 +47,7 @@ fn reader(files: &Files) -> impl Fn(&str) -> Result<String, String> + '_ {
 /// that cannot be loaded.
 #[wasm_bindgen]
 pub fn check(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
-    let report = check_files(&from_js(files)?, rig).map_err(|e| JsError::new(&e.to_string()))?;
+    let report = check_files(&from_js(files)?, rig).map_err(js_error)?;
     to_js(&report)
 }
 
@@ -55,7 +55,7 @@ pub fn check(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
 /// that cannot be loaded.
 #[wasm_bindgen(js_name = lint)]
 pub fn lint_board(files: JsValue, board: &str) -> Result<JsValue, JsError> {
-    let report = lint_files(&from_js(files)?, board).map_err(|e| JsError::new(&e.to_string()))?;
+    let report = lint_files(&from_js(files)?, board).map_err(js_error)?;
     to_js(&report)
 }
 
@@ -69,7 +69,7 @@ pub fn catalog(files: JsValue) -> Result<JsValue, JsError> {
 /// file that cannot be loaded.
 #[wasm_bindgen]
 pub fn layout(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
-    let nodes = layout_files(&from_js(files)?, rig).map_err(|e| JsError::new(&e.to_string()))?;
+    let nodes = layout_files(&from_js(files)?, rig).map_err(js_error)?;
     to_js(&nodes)
 }
 
@@ -78,17 +78,22 @@ pub fn layout(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
 #[wasm_bindgen]
 pub fn rebind(text: &str, board: &str, bindings: JsValue) -> Result<String, JsError> {
     let bindings: BTreeMap<String, String> =
-        serde_wasm_bindgen::from_value(bindings).map_err(|e| JsError::new(&e.to_string()))?;
-    rig::rebind(text, board, &bindings).map_err(|e| JsError::new(&e.to_string()))
+        serde_wasm_bindgen::from_value(bindings).map_err(js_error)?;
+    rig::rebind(text, board, &bindings).map_err(js_error)
+}
+
+/// The JavaScript error whose message is `error` as it displays.
+fn js_error(error: impl std::fmt::Display) -> JsError {
+    JsError::new(&error.to_string())
 }
 
 fn from_js(files: JsValue) -> Result<Files, JsError> {
-    serde_wasm_bindgen::from_value(files).map_err(|e| JsError::new(&e.to_string()))
+    serde_wasm_bindgen::from_value(files).map_err(js_error)
 }
 
 /// Serializes maps as plain objects, so the value matches the CLI's JSON.
 fn to_js(report: &impl Serialize) -> Result<JsValue, JsError> {
     report
         .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
-        .map_err(|e| JsError::new(&e.to_string()))
+        .map_err(js_error)
 }

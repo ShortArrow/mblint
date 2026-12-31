@@ -31,7 +31,8 @@ pub enum Entry {
         /// Device path installed in each socket path.
         bindings: BTreeMap<String, String>,
     },
-    /// Says why the file is not a board, why not a device and why not a rig.
+    /// Says which `schema_version` the file has and which mblint reads, when that is why it is
+    /// refused; otherwise why the file is not a board, why not a device and why not a rig.
     Invalid {
         message: String,
     },
@@ -45,8 +46,12 @@ pub fn catalog(files: &BTreeMap<String, String>) -> BTreeMap<String, Entry> {
         .collect()
 }
 
-/// A board if `source` parses as one, else a device, else a rig, else invalid.
+/// Invalid if `source` carries another `schema_version`; else a board if it parses as one, else
+/// a device, else a rig, else invalid.
 fn entry(source: &str) -> Entry {
+    if let Some(message) = crate::parse::refused_version(source) {
+        return Entry::Invalid { message };
+    }
     let board = match Board::from_toml(source) {
         Ok(board) => {
             return Entry::Board {

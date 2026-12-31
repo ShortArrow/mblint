@@ -51,7 +51,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `board` | `vendor` and `model` of the board |
 | `device` | `name` and `type` of the device; `interface`, the device's own link, or `null` for an adapter or a display; `socket_category`, the category of the board socket it is installed in |
 | `rig` | `name` of the rig, `board`, the path of its board, and `bindings`, the device path installed in each socket path |
-| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig |
+| `invalid` | `message`, which says why the file is not a board, why not a device and why not a rig. For a file whose `schema_version` is a string other than the one mblint reads, it says only that value and the one mblint reads |
 
 `socket_category` is `pcie_slot` for a card, `m2_slot` for an M.2 module, `usb_c` for a display, and `usb_c` or `usb_a` for an adapter, after its upstream connector.
 
@@ -66,7 +66,8 @@ When a file cannot be loaded, the function throws an `Error` whose message names
   "PCIEX16(G5)_1": {
     "kind": "socket", "parent": "mux_cpu_x16", "category": "pcie_slot", "slot_index": 2,
     "device": "devices/rtx_a400.toml", "disabled": false,
-    "offers": { "generation": 5, "lanes": 8 }, "needs": { "generation": 4, "lanes": 8 }
+    "offers": { "generation": 5, "lanes": 8 }, "needs": { "generation": 4, "lanes": 8 },
+    "card": { "thickness_slots": 1, "length_mm": 163 }
   }
 }
 ```
@@ -77,7 +78,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `mux` | `mode`, the position from 0 of the selected mode in the order the modes are declared, or `null` when no mode holds |
 | `bridge` | `lanes`, the upstream lanes it demands of its parent |
 | `controller` | none |
-| `socket` | `category`; `slot_index`, or `null` for a socket other than a PCIe slot; `device`, the path of the device file the rig installs in it, or `null`; `disabled`, whether the selected mode of a mux disables it; `offers`, the generation and lanes the socket offers, as Pass 4 rates a link, or `null` when it states no lane count; `needs`, the generation and lanes of the installed device's PCIe link, or `null` when the socket is empty or the device does not run PCIe |
+| `socket` | `category`; `slot_index`, or `null` for a socket other than a PCIe slot; `device`, the path of the device file the rig installs in it, or `null`; `disabled`, whether the selected mode of a mux disables it; `offers`, the generation and lanes the socket offers, as Pass 4 rates a link, or `null` when it states no lane count; `needs`, the generation and lanes of the installed device's PCIe link, or `null` when the socket is empty or the device does not run PCIe; `card`, the `thickness_slots` and `length_mm` of the card installed in the PCIe slot, or `null` when the socket is not a PCIe slot or has no card |
 
 `parent` is the node's parent id, or `null` for a root or a controller. Sockets inside adapters are not in the layout.
 
@@ -87,7 +88,7 @@ The page builds a rig on a board and shows what the board makes of it.
 
 ### Files
 
-The page carries every file under `data/` as `files`, keyed by its path under `data/`. Files the user loads are added under `local/<file name>`, replacing a loaded file of the same name. A file whose name contains `/` or `\`, or is `.` or `..`, is not added, and the page says so. Loaded files stay in the browser and are sent nowhere. Text from a file, whether carried, loaded or edited, reaches the page only as text and is never interpreted as HTML.
+The page carries every file under `data/` as `files`, keyed by its path under `data/`. Files the user loads are added under `local/<file name>`, replacing a loaded file of the same name. A loaded file that `catalog` cannot read does not replace one of the same name that it can: the earlier file is kept, and the page says so with the reason. A file whose name contains `/` or `\`, or is `.` or `..`, is not added, and the page says so. Loaded files stay in the browser and are sent nowhere. Text from a file, whether carried, loaded or edited, reaches the page only as text and is never interpreted as HTML.
 
 One control loads TOML files, chosen from disk or dropped anywhere on the page. `catalog` decides what each file is:
 
@@ -97,6 +98,8 @@ One control loads TOML files, chosen from disk or dropped anywhere on the page. 
 | Device | Added to the parts |
 | Rig | Added to the rigs and applied |
 | Invalid | Its message is reported with the file name |
+
+When one load holds more than one board, which of them is chosen is unspecified. When one load holds a board and a rig while a rig is open in the editor, and when a rig stays open in the editor while another rig is applied and a board is then loaded, what the load writes into the open rig's text is unspecified. When a file of the same name as the board chosen is loaded, what the load does to the parts placed and to the text of the rig open in the editor is unspecified.
 
 When this control applies a rig, and when the rig being built is exported, the page says so, once however many rigs it applied, with a control that opens a dialog listing the steps for publishing a rig, the steps the marketplace lists, and a link to the marketplace. The page stops saying so as it stops showing its other notices.
 
@@ -110,17 +113,17 @@ The page keeps the rig being built as a rig file at `local/rig.toml` in `files`,
 
 The parts are the devices in `files`, each shown with its name and its interface. A part is placed by selecting it and then a socket, or by dragging it onto a socket. Only a socket whose category is the part's `socket_category` takes it; such sockets are marked while a part is selected. Anything else dropped on a socket is ignored. A part placed in an occupied socket replaces the device there. A device is removed from its socket by a control on the socket.
 
-The rigs are the rig files in `files`, each shown with its name. A rig is applied when it is loaded or chosen from the rigs: its board is chosen and its bindings installed. A path it names that is not in `files` is taken from the loaded file whose name is the path's last segment, whenever that file was loaded; a path neither supplies is reported by name. A listed rig is marked while the rig being built has its board and bindings.
+The rigs are the rig files in `files`, each shown with its name. A rig is applied when it is loaded or chosen from the rigs: its board is chosen and its bindings installed. A path it names that is not in `files` is taken from the loaded file whose name is the path's last segment, whenever that file was loaded; a path neither supplies is reported by name. While the rig being built holds a binding whose path is a loaded file the page cannot read, the bracket and the report are worked out without that binding, and the page says the binding is left out, naming it and the file. A listed rig is marked while the rig being built has its board and bindings.
 
 The rig being built is exported as a zip archive that unpacks into a data root: the rig at `rigs/<name>.toml`, and each file it names at its path in `files`, except that a loaded board is placed at `boards/<file name>` and a loaded device at `devices/<file name>`, where the exported rig names them. The rig's name is that of the marked rig, or `rig` if none is marked, and names the archive. Its files are stored uncompressed.
 
 ### The editor
 
-A control on each board, part and rig in the lists opens its file in an editor beside the bracket, as text. Each edit replaces the file's text in `files` under its path, and the page evaluates the change as it evaluates any other. A text longer than 1 MiB, or one that `catalog` cannot read, is not taken: the page says why, with the line at fault when there is one, and the bracket and the report keep what they last showed. An edited file is saved as a download of that file, or with the rig in the exported archive; otherwise its edits last only while the page is open.
+A control on each board, part and rig in the lists opens its file in an editor beside the bracket, as text. Undo and redo in the editor reach only changes made to the file's text since it was opened in the editor. You can undo both edits you type and changes the page makes to an open rig's text when you place or remove a part, choose a board or clear the rig. Each edit replaces the file's text in `files` under its path, and the page evaluates the change as it evaluates any other. A text longer than 1 MiB, or one that `catalog` cannot read, is not taken: the page says why, with the line at fault when there is one, and the bracket and the report keep what they last showed. An edited file is saved as a download of that file, or with the rig in the exported archive; otherwise its edits last only while the page is open.
 
-The editor colours the text as TOML. It offers to complete the key being typed with the keys a board, a device or a rig may hold at that place, and the value after `=` with the values its field may take when those are listed, such as the categories of a socket. When a text is not taken, the editor marks the line at fault.
+The editor colours the text as TOML. It offers to complete the key being typed with the keys a board, a device or a rig may hold at that place, and the value after `=` with the values its field may take when those are listed, such as the categories of a socket. When a text is not taken, the editor marks the line at fault when the reason gives one; when `schema_version` is a string other than the one mblint reads, the reason gives none.
 
-While a rig is open in the editor, it is the rig being built. It is applied when it is opened and whenever an edit to it is taken. Each change the page makes to the rig being built, placing or removing a part, clearing the rig or choosing another board, is written into the rig's text with `rebind` and shown in the editor. A binding the change leaves alone keeps the path the rig names, including one whose file was not loaded; a new path is written as its path in `files`, without the prefix `github/<owner>/<repo>/` when the rig and the file come from the same repository.
+While a rig is open in the editor, it is the rig being built. It is applied when it is opened and whenever an edit to it is taken. The rig is also applied again, and the page says so, when files are loaded by the file control or by a drop and the load holds no board and no rig, or when a GitHub folder is loaded, the load applies no rig, and the rig is not a file from that repository. In either case this happens only if a path the rig names for a socket is now found in a file of the load, whether or not the page can read that file, and before the load was found in no loaded file. When such a load applies the open rig again, a selected part stays selected. However, while the open rig holds text the page did not take and another rig applied by a load or the page's address is the rig being built, loading such a file does not apply the open rig again. When the page takes the open rig's text, it applies the open rig again. When another rig is chosen from the rigs, the page first tries to take any edit to the open rig still waiting. If the open rig then holds text the page did not take, the chosen rig is not applied and the page says that the change was not applied, but otherwise the chosen rig is applied, the editor shows it in place of the open rig, and the page says so. At such a switch, the page stops showing its earlier notices and names both rigs by their paths when it says so. When a load or the page's address applies another rig, the page first tries to take any edit to the open rig still waiting. If the open rig then holds text the page did not take, the editor keeps the open rig and its text, but the other rig is applied and becomes the rig being built. When the page takes the open rig's text, it applies the open rig again. If the open rig holds no such text, the editor shows the applied rig in place of the open rig, and the page names both rigs by their paths in a notice of the switch shown together with what the load reports. If files loaded by the file control or a drop also replace the open rig's own file in the same load, the editor reopens that file as loaded, the page applies it again and no notice of the switch is shown. When a GitHub folder loaded by the control or the page's address replaces or removes the open rig's file, what the editor then shows and what the page says are unspecified. Each change the page makes to the rig being built, placing or removing a part, clearing the rig or choosing another board, is written into the rig's text with `rebind` and shown in the editor. A binding the change leaves alone keeps the path the rig names, including one whose file was not loaded; a new path is written as its path in `files`, without the prefix `github/<owner>/<repo>/` when the rig and the file come from the same repository. While the text of the rig in the editor is not taken, the page makes none of these changes, so that the text typed is kept, and says that the change was not applied.
 
 ### New files
 
@@ -137,6 +140,12 @@ A socket shows its id, the device in it and two bars on one scale of Gbps: what 
 A root shows two bars in lanes, one block per lane: the lanes its children demand above the lanes it supplies. The longest root bar on the board is drawn at the same fixed width. Demanded lanes beyond the supply are marked as an overcommit.
 
 A bar of more than 64 lanes, socket or root, is drawn as at most two blocks instead of one per lane: the lanes up to the point where its marking starts, and the lanes beyond. Its length and its marking are those of the bar drawn lane by lane.
+
+### The plan of the PCIe slots
+
+Below the bracket, the page draws the board's PCIe slots as seen from above. The plan has one row for each slot position, from the position of the first slot to the last position taken by a slot or a card. A row for a position without a slot shows only the position. Each slot's row shows its id and position. A card is drawn from its metal mounting bracket on the left across the rows its thickness covers. The card's name and length in mm appear to the right of the drawing, in the row of the first position the card takes. On a narrow screen, the text wraps so that it is never cut off and never overlaps the drawing. The longest card on the board is drawn at the full width of the drawing. The other cards are drawn in proportion to their lengths.
+
+When a card covers another slot, a mark shows that the slot is covered. The mark and the id of the slot holding the card appear to the right of the drawing, in the row of the covered slot. If two cards cover the same slot, the plan shows the id of the slot with the lower position number among the two holding the cards. The mark appears even when the covered slot is empty. The report names the covered slot as obstructed only when a device is installed in it. The plan states that it shows only PCIe slots and cards and that the distances between positions are not to scale. A board without a PCIe slot has no plan.
 
 ### The report
 

@@ -92,6 +92,36 @@ fn path_leaving_the_data_root_exits_2_without_reading_it() {
 }
 
 #[test]
+fn given_a_rig_of_another_schema_version_when_checked_then_it_exits_2_naming_the_file_and_the_version()
+ {
+    let output = check("rigs/older_version.toml", true);
+    let stderr = String::from_utf8(output.stderr).expect("stderr is UTF-8");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr.contains("rigs/older_version.toml"), "{stderr}");
+    assert!(
+        stderr.contains(r#"schema_version is "1.0.0"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
+fn given_a_rig_naming_a_device_of_another_schema_version_when_checked_then_it_exits_2_naming_the_file_and_the_version()
+ {
+    let output = check("rigs/older_device.toml", true);
+    let stderr = String::from_utf8(output.stderr).expect("stderr is UTF-8");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr.contains("devices/older_card.toml"), "{stderr}");
+    assert!(
+        stderr.contains(r#"schema_version is "1.0.0"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
 fn missing_rig_argument_exits_2() {
     assert_eq!(mblint(&["check"]).status.code(), Some(2));
 }

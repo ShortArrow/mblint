@@ -11,6 +11,7 @@ const socket = (parent: string, slot_index: number | null = null): LayoutNode =>
   disabled: false,
   offers: null,
   needs: null,
+  card: null,
 });
 
 describe("bracket", () => {
@@ -33,8 +34,8 @@ describe("bracket", () => {
     const roots: Record<string, LayoutNode> = {
       root_a: { kind: "root", parent: null, generation: 4, supplied: 24, demanded: 0 },
       root_cpu: { kind: "root", parent: null, generation: 5, supplied: 20, demanded: 0 },
-      root_b: { kind: "root", parent: null, generation: 4, supplied: 8, demanded: 0 },
       root_c: { kind: "root", parent: null, generation: 4, supplied: 8, demanded: 0 },
+      root_b: { kind: "root", parent: null, generation: 4, supplied: 8, demanded: 0 },
     };
     expect(bracket(roots).roots.map((tree) => tree.id)).toEqual(["root_cpu", "root_a", "root_b", "root_c"]);
   });

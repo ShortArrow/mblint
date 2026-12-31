@@ -155,12 +155,16 @@ export function complete(schema: object, doc: string, pos: number): { from: numb
   const inArray = value.trimStart().startsWith("[");
   const field = child(root, at, key, fixed, inArray);
   if (field === undefined) return null;
-  const word = /"?[\w-]*$/.exec(value)![0];
+  const word = /"?[\w.-]*$/.exec(value)![0];
   return { from: pos - word.length, options: values(root, field).map((label) => ({ label })) };
 }
 
-/** The first line and column, counted from 1, that a catalog message names; `null` if it names none. */
+/**
+ * The line and column, counted from 1, at which a catalog message says reading the file as a board
+ * stopped, which is the first position it names; `null` if the message does not begin with one, as
+ * when it only quotes text of the file.
+ */
 export function faultPosition(message: string): { line: number; column: number } | null {
-  const found = /at line (\d+), column (\d+)/.exec(message);
+  const found = /^not a board: TOML parse error at line (\d+), column (\d+)/.exec(message);
   return found ? { line: Number(found[1]), column: Number(found[2]) } : null;
 }
