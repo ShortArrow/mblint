@@ -308,7 +308,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
   const reloaded = editing?.startsWith(root) ?? false;
-  if (lone && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
+  if (lone && repositoryRigs.length >= 1) applyBrought(repositoryRigs[0]![0]);
   if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
   else render();
 }
@@ -728,7 +728,7 @@ async function loadFolder(at: Address, lone = true): Promise<string | null> {
   try {
     const root = await fetchRoot(at, (url) => fetch(url));
     if ("refused" in root) return root.refused;
-    link = { address: at, rig: null };
+    link ??= { address: at, rig: null };
     showLink(null);
     addRepository(repositoryRoot(at), root.files, root.skipped, lone);
     return null;
