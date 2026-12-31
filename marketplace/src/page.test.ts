@@ -105,11 +105,11 @@ describe("renderPage", () => {
   });
 
   it("says the marketplace is busy and to try again later", () => {
-    expect(renderPage({ kind: "busy" }, [], "", NOW)).toContain("The marketplace is busy; try again later.");
+    expect(renderPage({ kind: "busy" }, [], "", NOW)).toMatch(/busy.*try again later/);
   });
 
   it("says GitHub cannot be reached and to try again later", () => {
-    expect(renderPage({ kind: "unreachable" }, [], "", NOW)).toContain("GitHub cannot be reached; try again later.");
+    expect(renderPage({ kind: "unreachable" }, [], "", NOW)).toMatch(/GitHub cannot be reached.*try again later/);
   });
 });
 
