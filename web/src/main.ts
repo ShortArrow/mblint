@@ -300,7 +300,6 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
  * it before, applying its rig when it holds exactly one and `lone` is true, and shows the change.
  */
 function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
-  settleEdit();
   files = withRepository(files, root, loaded);
   entries = catalog(files);
   notices = skipped.map(({ path, reason }) => `${path}: not loaded, as ${reason}`);
