@@ -317,7 +317,6 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
  */
 function applyChosen(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
-  if (was !== null) settleEdit();
   if (was !== null && rigTextNotTaken()) return;
   applyRig(path, entries[path] as RigEntry);
   if (was === null) return;
