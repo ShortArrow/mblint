@@ -54,6 +54,24 @@ fn text_report_carries_each_diagnostic_message() {
 }
 
 #[test]
+fn given_a_board_of_another_schema_version_when_linted_then_it_exits_2_naming_the_file_and_the_version()
+ {
+    let output = lint("boards/test/newer_version.toml", true);
+    let stderr = String::from_utf8(output.stderr.clone()).expect("stderr is UTF-8");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr.contains("boards/test/newer_version.toml"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains(r#"schema_version is "9.9.9"; mblint reads "2.0.0""#),
+        "{stderr}"
+    );
+    assert!(output.stdout.is_empty());
+}
+
+#[test]
 fn board_path_leaving_the_data_root_exits_2() {
     let output = lint("../data/boards/test/board.toml", true);
 

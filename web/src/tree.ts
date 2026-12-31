@@ -25,7 +25,7 @@ export function bracket(layout: Record<string, LayoutNode>): { roots: TreeNode[]
     [...ids].sort((a, b) => {
       const [left, right] = [slotIndex(layout[a]!), slotIndex(layout[b]!)];
       if (left !== right) return left < right ? -1 : 1;
-      return a < b ? -1 : a > b ? 1 : 0;
+      return byCodeUnit(a, b);
     });
   const grow = (id: string): TreeNode => ({
     id,
@@ -36,10 +36,15 @@ export function bracket(layout: Record<string, LayoutNode>): { roots: TreeNode[]
     .flatMap(([id, node]): [string, Root][] => (node.kind === "root" ? [[id, node]] : []))
     .sort(
       ([a, left], [b, right]) =>
-        right.generation - left.generation || right.supplied - left.supplied || (a < b ? -1 : a > b ? 1 : 0),
+        right.generation - left.generation || right.supplied - left.supplied || byCodeUnit(a, b),
     )
     .map(([id]) => id);
   return { roots: roots.map(grow), unknown: order(unknown).map(grow) };
+}
+
+/** The order of two ids by their UTF-16 code units, which is the same in every locale. */
+function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function slotIndex(node: LayoutNode): number {

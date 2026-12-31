@@ -183,6 +183,20 @@ fn file_that_is_none_of_them_says_why_not_each() {
 }
 
 #[test]
+fn given_a_file_of_another_schema_version_when_catalogued_then_its_whole_message_is_the_two_versions_once()
+ {
+    for source in [BOARD, CARD, RIG] {
+        let entry = entry(&source.replace("2.0.0", "1.0.0"));
+
+        assert_eq!(entry["kind"], "invalid");
+        assert_eq!(
+            entry["message"],
+            r#"schema_version is "1.0.0"; mblint reads "2.0.0""#
+        );
+    }
+}
+
+#[test]
 fn kind_comes_from_the_contents_not_the_path() {
     let files = BTreeMap::from([
         (
