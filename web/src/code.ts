@@ -58,7 +58,7 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
   const source = (context: CompletionContext) => {
     const of = SCHEMAS[kind() ?? ""];
     const found = of && complete(of, context.state.doc.toString(), context.pos);
-    if (!found) return null;
+    if (!found || found.options.length > 0) return null;
     return {
       from: found.from,
       options: found.options.map(({ label, info }) => ({ label, info, type: label.startsWith('"') ? "enum" : "property" })),
