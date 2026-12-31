@@ -28,6 +28,7 @@ Web シミュレーターは [mblint.shortarrow.jp](https://mblint.shortarrow.jp
 | [コマンドライン](spec/cli.jp.md) | `mblint` のコマンド、その出力と終了ステータス |
 | [Web シミュレーター](spec/web.jp.md) | Web ページが呼ぶ Wasm のインターフェース |
 | [未決事項](spec/open-issues.jp.md) | まだ決まっていないこと |
+| [利用者の行動](user-actions.jp.md) | これまでに記載した利用者の行動とその結果 |
 | [コントリビューション](CONTRIBUTING.jp.md) | 言語、作業手順、何をどこに書くか |
 
 ## ライセンス
