@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const BOARD = "builtin/asus/rog-strix-x870e-e-gaming-wifi.toml";
+const BOARD = "boards/asrock/z890_steel_legend_wifi.toml";
 
 /** The text of a rig named `name` on the board. */
 function rig(name: string): string {
