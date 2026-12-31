@@ -83,6 +83,20 @@ test("given two cards of different lengths, when the user places both, then the 
   expect(short!.x).toBeCloseTo(long!.x, 0);
 });
 
+test("given a short card has a long name, when the user looks at the plan on a narrow screen, then the name and the length stand whole beside the drawing", async ({ page }) => {
+  await place(page, "long.toml", card("Long card", 1, 300), "PCIE1");
+  await place(page, "short.toml", card("Short card with quite a long name", 1, 90), "PCIE2");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const whole = (await plan(page).boundingBox())!;
+  const drawing = (await plan(page).locator(".plan-row").first().boundingBox())!;
+  for (const text of ["Short card with quite a long name", "90 mm"]) {
+    const box = (await plan(page).getByText(text, { exact: true }).boundingBox())!;
+    expect(box.x, text).toBeGreaterThanOrEqual(drawing.x + drawing.width);
+    expect(box.x + box.width, text).toBeLessThanOrEqual(whole.x + whole.width);
+  }
+});
+
 test("given a board has PCIe slots, when the user looks at the plan, then it says what it leaves out and that distances are not to scale", async ({ page }) => {
   await expect(plan(page)).toContainText("Only PCIe slots and cards are shown. Distances between slots are not to scale.");
 });
