@@ -324,7 +324,6 @@ function applyChosen(path: string): void {
   const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
   editing = path;
   $("editor-path").textContent = path;
-  code?.show(files[path] ?? "");
   notices.push(`${last(path)} was applied and is open in the editor in place of ${last(was)}.`);
 }
 
