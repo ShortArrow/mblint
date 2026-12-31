@@ -323,11 +323,10 @@ function applyChosen(path: string): void {
   if (was !== null) notices = [];
   applyRig(path, entries[path] as RigEntry);
   if (was === null) return;
-  const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
   editing = path;
   $("editor-path").textContent = path;
   code?.open(files[path] ?? "");
-  notices.push(`${last(path)} was applied and is open in the editor in place of ${last(was)}.`);
+  notices.push(`${path} was applied and is open in the editor in place of ${was}.`);
 }
 
 /** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
