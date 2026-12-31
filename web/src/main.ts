@@ -367,7 +367,6 @@ function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();
   if (rigTextNotTaken()) return;
-  showLink(null);
   board = path;
   bindings = {};
   notices = [];
@@ -664,7 +663,6 @@ $("editor-download").addEventListener("click", () => {
 $("clear").addEventListener("click", () => {
   settleEdit();
   if (rigTextNotTaken()) return;
-  showLink(null);
   bindings = {};
   notices = [];
   writeRig(false);
