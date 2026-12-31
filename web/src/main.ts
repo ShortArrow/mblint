@@ -602,7 +602,7 @@ document.addEventListener("click", (event) => {
     const name = fold.dataset.fold as Fold;
     const open = document.documentElement.dataset[name] !== "on";
     showFold(name, open);
-    writePref(FLAG_KEYS[name], flagValue(open));
+    if (name !== "plan") writePref(FLAG_KEYS[name], flagValue(open));
     return;
   }
   const opener = target.closest<HTMLElement>("[data-open]");
