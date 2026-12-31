@@ -3,7 +3,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
-import { Annotation, Compartment } from "@codemirror/state";
+import { Annotation, Compartment, Transaction } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { complete, faultPosition } from "./complete";
@@ -90,10 +90,8 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
     open(text) {
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: text },
-        annotations: shown.of(true),
-        effects: past.reconfigure([]),
+        annotations: [shown.of(true), Transaction.addToHistory.of(false)],
       });
-      view.dispatch({ effects: past.reconfigure(history()) });
     },
     text: () => view.state.doc.toString(),
     mark(message) {
