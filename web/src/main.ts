@@ -377,7 +377,7 @@ async function openEditor(path: string | null, standing: string[] = []): Promise
   editing = path;
   $("editor").hidden = path === null;
   $("editor-path").textContent = path ?? "";
-  code?.show(path === null ? "" : (files[path] ?? ""));
+  code?.open(path === null ? "" : (files[path] ?? ""));
   showRefusal(null);
   const rig = openRig();
   if (rig !== null) {
