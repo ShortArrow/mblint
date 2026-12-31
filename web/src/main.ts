@@ -353,7 +353,6 @@ function follow(path: string, was: string): void {
 function applyRig(path: string, entry: RigEntry): void {
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
-    const root = repositoryRoot(link.address);
     showLink(null);
   }
   const resolved = resolveRig(entry.board, entry.bindings, files, rootOf(path));
