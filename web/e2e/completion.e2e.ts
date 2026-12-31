@@ -74,12 +74,21 @@ test("given the user has typed a listed value with its closing quote, when the u
 
 test("given a listed value stands in quotes, when the user types inside them and chooses an offered value, then that value replaces the whole of the one there", async ({ page }) => {
   await type(page, "board", '[nodes.PCIE1]\ntype = "socket"\ncategory = "slot"', "");
-  await page.keyboard.press("ArrowLeft");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft");
   await page.keyboard.type("pcie_");
 
   await expect(offer(page, '"pcie_slot"')).toBeVisible();
   await offer(page, '"pcie_slot"').click();
 
   await expect(lastLine(page)).toHaveText('category = "pcie_slot"');
+});
+
+test("given the user has typed the whole of a flag's value, when the user presses Enter, then the editor starts a new line and keeps the value", async ({ page }) => {
+  await type(page, "board", '[nodes.PCIE1]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = ', "true");
+  await page.waitForTimeout(400);
+
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator("#editor .cm-line").nth(3)).toHaveText("open_ended = true");
+  await expect(page.locator("#editor .cm-line")).toHaveCount(5);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complete, faultPosition } from "./complete";
+import { complete, faultPosition, quotedRest } from "./complete";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
@@ -67,18 +67,9 @@ describe("complete", () => {
     expect(offered(board, '[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pcie", "|')).toContain('"sata"');
   });
 
-  it("replaces the whole of the quoted value the cursor stands in", () => {
-    const replaced = (doc: string) => {
-      const pos = doc.indexOf("|");
-      const text = doc.replace("|", "");
-      const found = complete(board, text, pos)!;
-      return text.slice(found.from, found.to ?? pos);
-    };
-
-    expect(replaced('[nodes.x]\ncategory = "pc|"')).toBe('"pc"');
-    expect(replaced('[nodes.x]\ncategory = "pc|ie_slot" # wide')).toBe('"pcie_slot"');
-    expect(replaced('[nodes.x]\ncategory = "|"\ntype = "socket"')).toBe('""');
-    expect(replaced('[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pc|", "sata"]')).toBe('"pc"');
+  it("offers nothing after a flag that is complete", () => {
+    expect(offered(board, '[nodes.s]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = true|')).toEqual([]);
+    expect(offered(board, '[nodes.s]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = tru|')).toEqual(["true", "false"]);
   });
 
   it("offers the one schema version, in place of what is typed of it, a period included", () => {
@@ -93,6 +84,22 @@ describe("complete", () => {
     expect(offered(board, "[nod|")).toEqual([]);
     expect(offered(board, "[nodes.x]\nwhen = { |")).toEqual([]);
     expect(offered(board, "[nodes.x]\nnot_a_key.|")).toEqual([]);
+  });
+});
+
+describe("quotedRest", () => {
+  it("reaches to the closing quote of the value the cursor stands in", () => {
+    expect(quotedRest('"')).toBe(1);
+    expect(quotedRest('ie_slot" # wide')).toBe(8);
+    expect(quotedRest('", "sata"]')).toBe(1);
+    expect(quotedRest('X16(G5)_2", is = "empty" }')).toBe(10);
+  });
+
+  it("stops at the end of the word when the value has no closing quote", () => {
+    expect(quotedRest("")).toBe(0);
+    expect(quotedRest("slot # wide")).toBe(4);
+    expect(quotedRest(', "sata"]')).toBe(0);
+    expect(quotedRest('"sata"]')).toBe(0);
   });
 });
 

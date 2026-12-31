@@ -113,24 +113,30 @@ function values(root: Schema, schema: Schema): string[] {
 }
 
 /**
- * The value being typed where `before` is the text from the `=` to the cursor and `after` the rest of
- * the line: how far it reaches back and ahead of the cursor, an opening and a closing quote
- * included. `null` where no value can start, as after one that is complete.
+ * The start of the value being typed at the end of `before`, the text from the `=` to the cursor, an
+ * opening quote included. `null` where no value can start, as after one that is complete.
  */
-function typing(before: string, after: string): { back: number; ahead: number } | null {
+function typing(before: string): string | null {
   const closed = before.replace(/"[^"]*"/g, (value) => "\0".repeat(value.length));
-  const word = /^(?:|[^#]*[[,])\s*("[^"]*|[\w.-]*)$/.exec(closed)?.[1];
-  if (word === undefined) return null;
-  return { back: word.length, ahead: word.startsWith('"') ? /^[\w.-]*"?/.exec(after)![0].length : 0 };
+  return /^(?:|[^#]*[[,])\s*("[^"]*|[\w.-]*)$/.exec(closed)?.[1] ?? null;
+}
+
+/**
+ * How much of `after`, the rest of the line behind a cursor that stands in a quoted value, belongs to
+ * that value: up to its closing quote, or to the end of the word when the value has none.
+ */
+export function quotedRest(after: string): number {
+  const closed = (after.match(/"/g) ?? []).length % 2 === 1;
+  return (closed ? /^[^"]*"/ : /^[\w.-]*/).exec(after)![0].length;
 }
 
 /**
  * What to offer at `pos` in the TOML text `doc` of a file that `schema` describes: the keys its
  * table may hold that are not yet written, or the listed values of the key being assigned, from the
- * start of the word being typed. `null` inside a table header or an inline table, or under a key the
- * schema does not know.
+ * start of the word being typed. `null` inside a table header or an inline table, after a value that
+ * is complete, or under a key the schema does not know.
  */
-export function complete(schema: object, doc: string, pos: number): { from: number; to?: number; options: Option[] } | null {
+export function complete(schema: object, doc: string, pos: number): { from: number; options: Option[] } | null {
   const root = schema as Schema;
   const lines = doc.slice(0, pos).split("\n");
   const line = lines.pop()!;
@@ -167,9 +173,10 @@ export function complete(schema: object, doc: string, pos: number): { from: numb
   const inArray = value.trimStart().startsWith("[");
   const field = child(root, at, key, fixed, inArray);
   if (field === undefined) return null;
-  const word = typing(value, doc.slice(pos).split("\n", 1)[0]!);
-  if (word === null) return null;
-  return { from: pos - word.back, to: word.ahead ? pos + word.ahead : undefined, options: values(root, field).map((label) => ({ label })) };
+  const word = typing(value);
+  const labels = values(root, field);
+  if (word === null || (!word.startsWith('"') && labels.includes(word))) return null;
+  return { from: pos - word.length, options: labels.map((label) => ({ label })) };
 }
 
 /**
