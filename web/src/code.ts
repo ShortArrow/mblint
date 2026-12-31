@@ -93,7 +93,6 @@ export function codeEditor(parent: HTMLElement, kind: () => string | null, chang
         annotations: shown.of(true),
         effects: past.reconfigure([]),
       });
-      view.dispatch({ effects: past.reconfigure(history()) });
     },
     text: () => view.state.doc.toString(),
     mark(message) {
