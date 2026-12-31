@@ -27,7 +27,7 @@ import {
   themeChoice,
   toggleTheme,
 } from "./theme";
-import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
+import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, PUBLISH_OFFER } from "./view";
 
 const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
@@ -92,9 +92,9 @@ function renderReport(report: Report | null): void {
   $("links").innerHTML = linksHtml(report);
 }
 
-/** Draws the bracket and the plan of the PCIe slots from the rig as last laid out and checked, with the sockets that take the selected part marked. */
+/** Draws the bracket from the rig as last laid out and checked, with the sockets that take the selected part marked. */
 function renderBracket(): void {
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries);
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected });
 }
 
 function render(): void {
