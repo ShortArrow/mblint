@@ -336,7 +336,7 @@ function applyBrought(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
   if (was !== null) settleEdit();
   applyRig(path, entries[path] as RigEntry);
-  if (was !== null && !refused) follow(path, was);
+  if (was !== null) follow(path, was);
 }
 
 /** Shows the rig at `path` in the editor in place of the rig at `was`, with an undo history of its own, and says so. */
