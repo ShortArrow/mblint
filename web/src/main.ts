@@ -313,12 +313,14 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
 /**
  * Applies the rig chosen from the rigs at `path`. When another rig is open in the editor, an edit to it still waiting is
  * taken first; if it then holds text the page did not take, the chosen rig is not applied and the page says the change
- * was not applied; otherwise the editor shows the chosen rig in its place, and the page says so.
+ * was not applied; otherwise the editor shows the chosen rig in its place, and the page says so and nothing more about
+ * the rig that was open.
  */
 function applyChosen(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
   if (was !== null) settleEdit();
   if (was !== null && rigTextNotTaken()) return;
+  if (was !== null) notices = [];
   applyRig(path, entries[path] as RigEntry);
   if (was === null) return;
   const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
