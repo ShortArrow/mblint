@@ -181,3 +181,55 @@ test("given an open rig that names a device not yet loaded, when the device's fi
   await expect(page.locator("#notices")).not.toContainText("applied again");
   await expect(page.locator('[data-socket="PCIE2"]')).not.toContainText("Late card");
 });
+
+/**
+ * Opens the page at an address naming the folder `acme/rigs` and the rig at `rig` in it, and opens in the editor, before
+ * the folder arrives, a rig that names a device of that folder. Returns what lets the folder arrive.
+ */
+async function openEarlyRigBeforeFolder(page: Page, rig: string): Promise<() => void> {
+  const text = (name: string, bindings: string) =>
+    `schema_version = "2.0.0"\nname = "${name}"\nboard = "boards/asrock/z890_steel_legend_wifi.toml"\n\n[bindings]\n${bindings}`;
+  const held: Record<string, string> = { "devices/late-card.toml": CARD, "rigs/a.toml": text("A", ""), "rigs/b.toml": text("B", "") };
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://api.github.com/repos/acme/rigs", (route) => route.fulfill({ json: { default_branch: "main" } }));
+  await page.route("https://api.github.com/repos/acme/rigs/git/trees/main?recursive=1", async (route) => {
+    await released;
+    await route.fulfill({
+      json: { truncated: false, tree: Object.entries(held).map(([path, file]) => ({ path, type: "blob", size: file.length })) },
+    });
+  });
+  for (const [path, file] of Object.entries(held)) {
+    await page.route(`https://raw.githubusercontent.com/acme/rigs/main/${path}`, (route) => route.fulfill({ body: file }));
+  }
+  await page.goto(`/?github=acme/rigs&rig=${rig}`);
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await load(page, "early.toml", text("Early", 'PCIE2 = "github/acme/rigs/devices/late-card.toml"\n'));
+  await page.locator('[data-edit="local/early.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+  return release;
+}
+
+test("given an open rig that names a device of the folder the address is loading, when the address's rig is applied, then the page does not say the open rig was applied again", async ({
+  page,
+}) => {
+  const release = await openEarlyRigBeforeFolder(page, "rigs/b.toml");
+
+  release();
+
+  await expect(page.locator("#editor-path")).toHaveText("github/acme/rigs/rigs/b.toml");
+  await expect(page.locator("#notices")).toContainText("in place of local/early.toml");
+  await expect(page.locator("#notices")).not.toContainText("applied again");
+});
+
+test("given an open rig that names a device of the folder the address is loading, when the address names no rig of that folder, then the device is in the socket the open rig names", async ({
+  page,
+}) => {
+  const release = await openEarlyRigBeforeFolder(page, "rigs/none.toml");
+
+  release();
+
+  await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
+  await expect(page.locator("#notices")).toContainText("early.toml applied again: late-card.toml was loaded");
+  await expect(page.locator("#editor-path")).toHaveText("local/early.toml");
+});
