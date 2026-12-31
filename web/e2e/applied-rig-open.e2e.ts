@@ -115,3 +115,18 @@ test("given an open rig that names a file not loaded and an edit to it still wai
   await expect(page.locator("#notices")).toContainText("b.toml was applied and is open in the editor in place of a.toml.");
   await expect(page.locator("#notices")).not.toContainText("absent.toml");
 });
+
+test("given another rig chosen from the rigs while a rig is open, when undo is pressed in the editor, then the editor keeps the chosen rig's text", async ({
+  page,
+}) => {
+  await openRigA(page);
+  await page.locator('[data-rig="local/b.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/b.toml");
+  await expect(page.locator("#editor .cm-content")).toContainText('name = "B"');
+
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+z");
+
+  await expect(page.locator("#editor .cm-content")).toContainText('name = "B"');
+  await expect(page.locator("#editor .cm-content")).not.toContainText('name = "A"');
+});
