@@ -38,6 +38,11 @@ function plan(page: Page) {
   return page.getByRole("region", { name: "PCIe slot plan" });
 }
 
+/** The control in the heading of the plan. */
+function heading(page: Page) {
+  return plan(page).getByRole("button", { name: "PCIe slot plan" });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bracket .node").first()).toBeVisible();
@@ -139,4 +144,44 @@ test("given a board without a PCIe slot, when the user chooses it, then the page
 
   await expect(page.locator('#bracket [data-socket="M2_1"]')).toBeVisible();
   await expect(plan(page)).toHaveCount(0);
+});
+
+test("given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again", async ({ page }) => {
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "true");
+
+  await heading(page).click();
+
+  await expect(plan(page).locator('[data-plan-position="2"]')).toBeHidden();
+  await expect(plan(page).getByText("Only PCIe slots and cards are shown.")).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+
+  await heading(page).click();
+
+  await expect(plan(page).locator('[data-plan-position="2"]')).toBeVisible();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "true");
+});
+
+test("given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed", async ({ page }) => {
+  await heading(page).click();
+
+  await place(page, "thick.toml", card("Thick card", 3, 310), "PCIE1");
+
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toBeAttached();
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+
+  await page.locator("[data-board]:not(.selected)").first().click();
+
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toHaveCount(0);
+  await expect(plan(page).locator("[data-plan-position]").first()).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+});
+
+test("given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed", async ({ page }) => {
+  await heading(page).click();
+
+  await page.reload();
+
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(plan(page).locator("[data-plan-position]").first()).toBeHidden();
 });
