@@ -320,7 +320,6 @@ function applyChosen(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
   if (was !== null) settleEdit();
   if (was !== null && rigTextNotTaken()) return;
-  if (was !== null) notices = [];
   applyRig(path, entries[path] as RigEntry);
   if (was === null) return;
   const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
