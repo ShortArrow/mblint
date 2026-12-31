@@ -52,6 +52,8 @@ let notices: Notice[] = [];
 let editing: string | null = null;
 let pendingEdit: ReturnType<typeof setTimeout> | undefined;
 let held = false;
+/** The path of the rig applied last, or null before the first. */
+let appliedRig: string | null = null;
 let refused = false;
 let code: CodeEditor | null = null;
 let loadingCode: Promise<CodeEditor> | null = null;
@@ -233,12 +235,13 @@ function isKept(earlier: CatalogEntry | undefined, later: CatalogEntry): boolean
 
 /**
  * Applies the rig open in the editor again, keeping the part chosen to place, and says so, when a file among `loaded` now supplies a path it names
- * that no file supplied in `earlier`.
+ * that no file supplied in `earlier`. While the editor holds text the page did not take and another rig is the one being built, that
+ * rig stays: taking the text applies the open rig.
  */
 function applyOpenRigAgain(earlier: { files: Files }, loaded: string[]): void {
   const open = openRig();
   const gained = open === null ? [] : [...new Set(newlySupplied(open, earlier))].filter((path) => loaded.includes(path));
-  if (open === null || gained.length === 0) return;
+  if (open === null || gained.length === 0 || (refused && appliedRig !== open[0])) return;
   const chosen = selected;
   applyRig(...open);
   selected = chosen;
@@ -390,6 +393,7 @@ function follow(path: string, was: string): void {
 
 /** Chooses the board of the rig in the file at `path` and takes its bindings, noting the paths no file supplies. */
 function applyRig(path: string, entry: RigEntry): void {
+  appliedRig = path;
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (link !== null) {
     const root = repositoryRoot(link.address);
