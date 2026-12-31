@@ -45,9 +45,13 @@ async function openRigA(page: Page): Promise<void> {
   await expect(page.locator('[data-socket="PCIE2"]')).toContainText("Late card");
 }
 
-/** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding one rig on `main`. */
-async function serveRepository(page: Page, release: Promise<void> = Promise.resolve()): Promise<void> {
-  const held = { "rigs/b.toml": rig("B", "") };
+/** Answers the page's questions to GitHub as the public repository `acme/rigs`, holding one rig and `more` on `main`. */
+async function serveRepository(
+  page: Page,
+  release: Promise<void> = Promise.resolve(),
+  more: Record<string, string> = {},
+): Promise<void> {
+  const held = { "rigs/b.toml": rig("B", ""), ...more };
   await page.route("https://api.github.com/repos/acme/rigs", (route) => route.fulfill({ json: { default_branch: "main" } }));
   await page.route("https://api.github.com/repos/acme/rigs/git/trees/main?recursive=1", async (route) => {
     await release;
@@ -137,4 +141,27 @@ test("given a rig opened in the editor while the folder the address names is loa
     "github/acme/rigs/rigs/b.toml was applied and is open in the editor in place of local/a.toml.",
   );
   await expect(page.locator("#editor .cm-content")).toContainText('name = "B"');
+});
+
+test("given an edit to the open rig still waiting, when a GitHub folder holding one rig and a file the page cannot read finishes loading, then the first rig's file holds the edit and the page names the file it cannot read", async ({
+  page,
+}) => {
+  let release = (): void => {};
+  await serveRepository(page, new Promise((resolve) => (release = resolve)), { "parts/bad.toml": "name = " });
+  await openRigA(page);
+  await page.locator("#github-open").click();
+  await page.locator("#github-address").fill("https://github.com/acme/rigs");
+  await page.locator("#github-load").click();
+  await page.locator("#github-close").click();
+  await page.locator("#editor .cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n# keep me");
+
+  release();
+
+  await expect(page.locator("#editor-path")).toHaveText("github/acme/rigs/rigs/b.toml");
+  await expect(page.locator("#notices")).toContainText("parts/bad.toml");
+  await page.locator('[data-edit="local/a.toml"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
+  await expect.poll(() => editorText(page)).toContain("# keep me");
 });
