@@ -122,7 +122,7 @@ function render(): void {
           editable(
             `<button type="button" class="part ${selected === path ? "selected" : ""}" draggable="true" data-part="${escape(path)}">
           <span class="chip" style="background:${colour(path)}"></span>
-          <span><b>${device.name}</b><small class="mono">${escape(interfaceText(device))}${path.startsWith("local/") ? " · loaded" : ""}</small></span>
+          <span><b>${escape(device.name)}</b><small class="mono">${escape(interfaceText(device))}${path.startsWith("local/") ? " · loaded" : ""}</small></span>
         </button>`,
             path,
             editing,
@@ -137,7 +137,7 @@ function render(): void {
         .map(([path, entry]) =>
           editable(
             `<button type="button" class="board-item ${isApplied(path, entry) ? "selected" : ""}" data-rig="${escape(path)}">
-          <small>${escape(path.slice(path.lastIndexOf("/") + 1))}</small><b>${escape(entry.name)}</b>
+          <small>${escape(path.slice(path.lastIndexOf("/") + 1))}</small><b>${entry.name}</b>
         </button>`,
             path,
             editing,
@@ -560,7 +560,7 @@ document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
-for (const name of LISTS) showList(name, name !== "rigs" || flag(readPref(FLAG_KEYS[name]), true));
+for (const name of LISTS) showList(name, flag(readPref(FLAG_KEYS[name]), true));
 sizePanes();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (themeChoice(storedTheme()) === "system") applyTheme("system");
