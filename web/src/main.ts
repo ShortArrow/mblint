@@ -199,7 +199,7 @@ function writeRig(keepUnloaded: boolean): void {
   const text = rebind(files[path]!, written.board, written.bindings);
   if (text === files[path]) return;
   files = { ...files, [path]: text };
-  code?.show(text);
+  code?.open(text);
 }
 
 /** Takes an edit still waiting in the editor, so that a change made on the page builds on it. */
