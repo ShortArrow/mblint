@@ -31,6 +31,8 @@ test("given a file opened in the editor after another, when undo is pressed in t
 
   await page.locator("#editor .cm-content").click();
   await page.keyboard.press("Control+z");
+  await expect(page.locator("#editor .cm-content")).toContainText('name = "B"');
+  await expect(page.locator("#editor .cm-content")).not.toContainText('name = "A"');
   await page.locator('[data-edit="local/a.toml"]').click();
   await expect(page.locator("#editor-path")).toHaveText("local/a.toml");
   await page.locator('[data-edit="local/b.toml"]').click();
