@@ -94,7 +94,7 @@ function renderReport(report: Report | null): void {
 
 /** Draws the bracket and the plan of the PCIe slots from the rig as last laid out and checked, with the sockets that take the selected part marked. */
 function renderBracket(): void {
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries, document.documentElement.dataset.plan !== "off");
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries, true);
 }
 
 function render(): void {
@@ -602,7 +602,7 @@ document.addEventListener("click", (event) => {
     const name = fold.dataset.fold as Fold;
     const open = document.documentElement.dataset[name] !== "on";
     showFold(name, open);
-    writePref(FLAG_KEYS[name], flagValue(open));
+    if (name !== "plan") writePref(FLAG_KEYS[name], flagValue(open));
     return;
   }
   const opener = target.closest<HTMLElement>("[data-open]");
