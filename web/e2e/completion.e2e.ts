@@ -146,3 +146,40 @@ test("given a board with a socket under a mux and one elsewhere is open in the e
 
   await expect(lastLine(page)).toHaveText("allocate = { PCIE1");
 });
+
+const RIG = 'schema_version = "2.0.0"\nname = "r"\n';
+const ON_BOARD = `${RIG}board = "boards/asrock/z890_steel_legend_wifi.toml"\n\n[bindings]\n`;
+
+test("given a rig is open in the editor, when the user types the start of its board, then the editor offers the path of the board and completes it", async ({ page }) => {
+  await type(page, "rig", RIG, 'board = "steel');
+
+  await offer(page, '"boards/asrock/z890_steel_legend_wifi.toml"').click();
+
+  await expect(lastLine(page)).toHaveText('board = "boards/asrock/z890_steel_legend_wifi.toml"');
+});
+
+test("given a rig names a board, when the user types the start of a key in its bindings, then the editor offers the board's sockets not yet bound and completes one", async ({ page }) => {
+  await type(page, "rig", `${ON_BOARD}PCIE1 = "devices/x.toml"\n`, "PCIE");
+
+  await expect(offer(page, "PCIE3")).toBeVisible();
+  await expect(offer(page, "PCIE1")).toHaveCount(0);
+  await offer(page, "PCIE2").click();
+
+  await expect(lastLine(page)).toHaveText("PCIE2");
+});
+
+test("given a card and an M.2 module are in the parts, when the user types the value of a PCIe slot in a rig, then the editor offers the card only and completes its path", async ({ page }) => {
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="m2-module"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-m2-module.toml");
+  await page.locator(".new-menu > summary").click();
+  await page.locator('[data-new="card"]').click();
+  await expect(page.locator("#editor-path")).toHaveText("local/new-card.toml");
+  await type(page, "rig", ON_BOARD, 'PCIE1 = "');
+
+  await expect(offer(page, '"local/new-card.toml"')).toBeVisible();
+  await expect(offer(page, '"local/new-m2-module.toml"')).toHaveCount(0);
+  await offer(page, '"local/new-card.toml"').click();
+
+  await expect(lastLine(page)).toHaveText('PCIE1 = "local/new-card.toml"');
+});
