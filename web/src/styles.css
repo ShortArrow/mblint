@@ -931,7 +931,7 @@ body.resizing:has(.splitter.active) {
 }
 .plan-grid {
   display: grid;
-  grid-template-columns: fit-content(28%) minmax(80px, 420px) minmax(110px, 1fr);
+  grid-template-columns: max-content minmax(100px, 420px) minmax(110px, 1fr);
   grid-auto-rows: minmax(28px, auto);
   column-gap: 12px;
 }
