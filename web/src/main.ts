@@ -330,10 +330,12 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
 
 /**
  * Adds the files `loaded` from the repository whose prefix is `root` in place of those loaded from
- * it before, applying its rig when it holds exactly one and `lone` is true, or else the rig open in the editor
- * again when the repository holds a file it names that none supplied before, and shows the change.
+ * it before, and shows the change. `named` is the path in the folder that the page's address gives for a rig, or null.
+ * Without it, the repository's rig is applied when it holds exactly one. When no rig of the repository is applied, here
+ * or by the caller for `named`, the rig open in the editor is applied again if the repository holds a file it names that
+ * none supplied before.
  */
-function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], lone: boolean): void {
+function addRepository(root: string, loaded: Files, skipped: { path: string; reason: string }[], named: string | null): void {
   settleEdit();
   const before = { files, entries };
   files = withRepository(files, root, loaded);
@@ -343,8 +345,9 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
   const reloaded = editing?.startsWith(root) ?? false;
-  if (lone && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
-  else if (!reloaded) applyOpenRigAgain(before, Object.keys(loaded));
+  const awaited = named !== null && entries[root + named]?.kind === "rig";
+  if (named === null && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
+  else if (!reloaded && !awaited) applyOpenRigAgain(before, Object.keys(loaded));
   if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
   else render();
 }
@@ -768,15 +771,15 @@ function showLink(rig: string | null): void {
 
 /**
  * Loads the folder `at` from GitHub and names it in the page's address, applying its rig when it
- * holds exactly one unless `lone` is false; why it was not loaded, or null.
+ * holds exactly one and the address gives no path `named` for a rig; why it was not loaded, or null.
  */
-async function loadFolder(at: Address, lone = true): Promise<string | null> {
+async function loadFolder(at: Address, named: string | null = null): Promise<string | null> {
   try {
     const root = await fetchRoot(at, (url) => fetch(url));
     if ("refused" in root) return root.refused;
     link = { address: at, rig: null };
     showLink(null);
-    addRepository(repositoryRoot(at), root.files, root.skipped, lone);
+    addRepository(repositoryRoot(at), root.files, root.skipped, named);
     return null;
   } catch {
     return "GitHub could not be reached.";
@@ -792,7 +795,7 @@ async function openLink(): Promise<void> {
     render();
     return;
   }
-  const refused = await loadFolder(named.address, named.rig === null);
+  const refused = await loadFolder(named.address, named.rig);
   if (refused !== null) notices = [...notices, refused];
   else if (named.rig !== null) {
     const path = repositoryRoot(named.address) + named.rig;
