@@ -159,7 +159,8 @@ fn misfit(id: &str, receptacle: Receptacle, device: &Device) -> Option<Diagnosti
 }
 
 fn obstructions(board: &Board, installed: &BTreeMap<String, Device>) -> Vec<Diagnostic> {
-    let occupied_slots: Vec<(&str, u16)> = installed
+    let occupied_slots: Vec<(&str, u16)> = board
+        .nodes
         .keys()
         .filter_map(|id| match board.socket(id) {
             Some(Socket::PcieSlot(slot)) => Some((id.as_str(), u16::from(slot.slot_index))),

@@ -94,7 +94,7 @@ function renderReport(report: Report | null): void {
 
 /** Draws the bracket and the plan of the PCIe slots from the rig as last laid out and checked, with the sockets that take the selected part marked. */
 function renderBracket(): void {
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries);
+  $("bracket").innerHTML = planHtml(nodes, entries) + bracketHtml(nodes, { entries, report, selected });
 }
 
 function render(): void {

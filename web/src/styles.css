@@ -943,6 +943,7 @@ body.resizing:has(.splitter.active) {
   overflow-wrap: anywhere;
 }
 .plan-note {
+  transform: translateY(28px);
   grid-column: 3;
   align-self: center;
   min-width: 0;
