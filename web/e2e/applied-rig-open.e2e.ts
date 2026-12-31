@@ -100,6 +100,7 @@ test("given an open rig that holds text the page did not take, when another rig 
 test("given an open rig that names a file not loaded and an edit to it still waiting, when another rig is chosen from the rigs, then the page says nothing about the first rig", async ({
   page,
 }) => {
+  await page.goto("/");
   await load(page, "late-card.toml", CARD);
   await load(page, "a.toml", rig("A", 'PCIE2 = "local/absent.toml"\n'));
   await load(page, "b.toml", rig("B", ""));
