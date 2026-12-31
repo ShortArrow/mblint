@@ -251,7 +251,6 @@ function readingFault(entry: CatalogEntry): string {
 function add(loaded: Loaded[], offer = false, staying = false): void {
   let applied = false;
   let chose = false;
-  const opened = editing;
   const before = { files, entries };
   const guarded = staying && refused && openRig() !== null;
   files = addLoaded(files, loaded);
@@ -281,7 +280,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
-      applyAndFollow(`local/${name}`, entry);
+      applyRig(`local/${name}`, entry);
       applied = true;
     }
   }
@@ -291,7 +290,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
     if (open !== null && namesBoard(open)) applyRig(...open);
     else writeRig(false);
   }
-  if (loaded.some((file) => `local/${file.name}` === opened && !kept.includes(file))) void openEditor(opened, keptNotices);
+  if (loaded.some((file) => `local/${file.name}` === editing && !kept.includes(file))) void openEditor(editing, keptNotices);
   else render();
 }
 
@@ -306,22 +305,22 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   const own = Object.keys(loaded).map((path) => [path, entries[path]!] as const);
   for (const [path, entry] of own) if (entry.kind === "invalid") notices.push(`${path}: ${entry.message}`);
   const repositoryRigs = own.filter(([, entry]) => entry.kind === "rig");
-  const reloaded = editing?.startsWith(root) ?? false;
-  if (lone && repositoryRigs.length === 1) applyAndFollow(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
-  if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
+  if (lone && repositoryRigs.length === 1) applyRig(repositoryRigs[0]![0], repositoryRigs[0]![1] as RigEntry);
+  if (editing?.startsWith(root)) void openEditor(editing in files ? editing : null);
   else render();
 }
 
 /**
- * Applies the rig in the file at `path`. When another rig is open in the editor, an edit to it still waiting is taken
- * first; then, unless it holds text the page did not take, the editor shows the applied rig in its place and the page
- * says so. Text not taken stays in the editor with its rig.
+ * Applies the rig chosen from the rigs at `path`. When another rig is open in the editor, an edit to it still waiting is
+ * taken first; if it then holds text the page did not take, the chosen rig is not applied and the page says the change
+ * was not applied; otherwise the editor shows the chosen rig in its place, and the page says so.
  */
-function applyAndFollow(path: string, entry: RigEntry): void {
+function applyChosen(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
   if (was !== null) settleEdit();
-  applyRig(path, entry);
-  if (was === null || refused) return;
+  if (was !== null && rigTextNotTaken()) return;
+  applyRig(path, entries[path] as RigEntry);
+  if (was === null) return;
   const last = (file: string) => file.slice(file.lastIndexOf("/") + 1);
   editing = path;
   $("editor-path").textContent = path;
@@ -552,7 +551,7 @@ document.addEventListener("click", (event) => {
   if (rig) {
     const path = rig.dataset.rig!;
     notices = [];
-    applyAndFollow(path, entries[path] as RigEntry);
+    applyChosen(path);
     render();
     return;
   }
