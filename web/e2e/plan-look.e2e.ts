@@ -24,8 +24,10 @@ for (const scheme of ["dark", "light"] as const) {
   test(`the plan open and collapsed, ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await build(page);
+    await page.locator(".plan").scrollIntoViewIfNeeded();
     await page.screenshot({ path: `screenshots/fold-open-${scheme}.png`, fullPage: true });
     await page.locator('[data-fold="plan"]').click();
+    await page.waitForTimeout(400);
     await page.screenshot({ path: `screenshots/fold-closed-${scheme}.png`, fullPage: true });
   });
 }
@@ -35,5 +37,6 @@ test("the collapsed plan on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".plan").screenshot({ path: "screenshots/fold-narrow-open.png" });
   await page.locator('[data-fold="plan"]').click();
+    await page.waitForTimeout(400);
   await page.locator(".plan").screenshot({ path: "screenshots/fold-narrow-closed.png" });
 });
