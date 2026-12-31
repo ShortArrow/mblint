@@ -59,6 +59,28 @@ describe("complete", () => {
     expect(complete(board, doc, doc.length)?.from).toBe(doc.length - 3);
   });
 
+  it("offers nothing after a value that is complete", () => {
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot"|')).toEqual([]);
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot" |')).toEqual([]);
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot" # wide, |')).toEqual([]);
+    expect(offered(board, '[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pcie"|')).toEqual([]);
+    expect(offered(board, '[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pcie", "|')).toContain('"sata"');
+  });
+
+  it("replaces the whole of the quoted value the cursor stands in", () => {
+    const replaced = (doc: string) => {
+      const pos = doc.indexOf("|");
+      const text = doc.replace("|", "");
+      const found = complete(board, text, pos)!;
+      return text.slice(found.from, found.to ?? pos);
+    };
+
+    expect(replaced('[nodes.x]\ncategory = "pc|"')).toBe('"pc"');
+    expect(replaced('[nodes.x]\ncategory = "pc|ie_slot" # wide')).toBe('"pcie_slot"');
+    expect(replaced('[nodes.x]\ncategory = "|"\ntype = "socket"')).toBe('""');
+    expect(replaced('[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pc|", "sata"]')).toBe('"pc"');
+  });
+
   it("offers the one schema version, in place of what is typed of it, a period included", () => {
     const doc = 'schema_version = "2.';
 

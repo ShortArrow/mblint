@@ -61,3 +61,25 @@ test("given a board is open in the editor, when the user types the start of a so
 
   await expect(lastLine(page)).toHaveText('category = "pcie_slot"');
 });
+
+test("given the user has typed a listed value with its closing quote, when the user presses Enter, then the editor starts a new line and keeps the value", async ({ page }) => {
+  await type(page, "board", '[nodes.PCIE1]\ntype = "socket"\ncategory = ', '"pcie_slot"');
+  await page.waitForTimeout(400);
+
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator("#editor .cm-line").nth(2)).toHaveText('category = "pcie_slot"');
+  await expect(page.locator("#editor .cm-line")).toHaveCount(4);
+});
+
+test("given a listed value stands in quotes, when the user types inside them and chooses an offered value, then that value replaces the whole of the one there", async ({ page }) => {
+  await type(page, "board", '[nodes.PCIE1]\ntype = "socket"\ncategory = "slot"', "");
+  await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.type("pcie_");
+
+  await expect(offer(page, '"pcie_slot"')).toBeVisible();
+  await offer(page, '"pcie_slot"').click();
+
+  await expect(lastLine(page)).toHaveText('category = "pcie_slot"');
+});
