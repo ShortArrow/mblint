@@ -310,6 +310,25 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   else render();
 }
 
+/**
+ * Applies the rig chosen from the rigs at `path`. When another rig is open in the editor, an edit to it still waiting is
+ * taken first; if it then holds text the page did not take, the chosen rig is not applied and the page says the change
+ * was not applied; otherwise the editor shows the chosen rig in its place, and the page says so and nothing more about
+ * the rig that was open.
+ */
+function applyChosen(path: string): void {
+  const was = openRig() !== null && editing !== path ? editing : null;
+  if (was !== null) settleEdit();
+  if (was !== null && rigTextNotTaken()) return;
+  if (was !== null) notices = [];
+  applyRig(path, entries[path] as RigEntry);
+  if (was === null) return;
+  editing = path;
+  $("editor-path").textContent = path;
+  code?.open(files[path] ?? "");
+  notices.push(`${path} was applied and is open in the editor in place of ${was}.`);
+}
+
 /** Chooses the board of the rig in the file at `path` and installs its bindings, noting the paths no file supplies. */
 function applyRig(path: string, entry: RigEntry): void {
   const name = path.slice(path.lastIndexOf("/") + 1);
@@ -533,7 +552,7 @@ document.addEventListener("click", (event) => {
   if (rig) {
     const path = rig.dataset.rig!;
     notices = [];
-    applyRig(path, entries[path] as RigEntry);
+    applyChosen(path);
     render();
     return;
   }
