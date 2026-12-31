@@ -52,6 +52,10 @@ describe("complete", () => {
     expect(offered(board, '  [ nodes . "A]B" ]  # wide\ntype = "root"\n|')).toContain("lanes");
   });
 
+  it("reads a table header whose quoted name holds an escaped quote", () => {
+    expect(offered(board, '[nodes.x]\ntype = "root"\n[nodes."a\\"b"]\n|')).toContain("type");
+  });
+
   it("offers the listed values of a field after =", () => {
     expect(offered(board, "[nodes.x]\ntype = |")).toEqual(['"root"', '"mux"', '"bridge"', '"socket"', '"controller"']);
     expect(offered(board, '[nodes.x]\ntype = "socket"\ncategory = "|')).toEqual(

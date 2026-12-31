@@ -21,12 +21,12 @@ export type Option = { label: string; info?: string };
 type Tables = Map<string, Map<string, string>>;
 
 /** A table header, whose dotted key may hold a bracket only in quotes. No two parts of it match the same text, so a line is read once. */
-const HEADER = /^\s*\[\[?((?:"[^"]*"|'[^']*'|[^\]"'])*)\]\]?\s*(#.*)?$/;
+const HEADER = /^\s*\[\[?((?:"(?:[^"\\]|\\.)*"|'[^']*'|[^\]"'])*)\]\]?\s*(#.*)?$/;
 const ASSIGNMENT = /^\s*([\w.-]+)\s*=\s*(?:"([^"]*)"|(true|false|-?\d+))/;
 
 /** The segments of a dotted key, each without the quotes around it. */
 function segments(key: string): string[] {
-  return [...key.matchAll(/"([^"]*)"|'([^']*)'|([^.\s]+)/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
+  return [...key.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|([^.\s]+)/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
 }
 
 /** The simple values of every table in `lines`. */
