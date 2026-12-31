@@ -57,8 +57,8 @@ function choose(view: EditorView, chosen: Completion, from: number, to: number):
 }
 
 /**
- * An editor of TOML text in `parent`, coloured as TOML, completing keys and listed values from
- * the JSON Schema of the kind of file `kind()` names (`board`, `device` or `rig`), and calling
+ * An editor of TOML text in `parent`, coloured as TOML, completing keys and values as `complete`
+ * offers them for the kind of file `kind()` names (`board`, `device` or `rig`), and calling
  * `changed` after each edit the user makes.
  */
 export function codeEditor(parent: HTMLElement, kind: () => string | null, changed: () => void): CodeEditor {
