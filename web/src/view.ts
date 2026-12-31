@@ -155,8 +155,8 @@ function planLabelHtml(card: PlanCard, entries: Record<string, CatalogEntry>): s
   return `<div data-plan-label="${escape(card.socket)}"><span>${escape(name)}</span> <span class="mono">${card.length_mm} mm</span></div>`;
 }
 
-/** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them, under a heading that says whether it is `open`; empty when there is no board or no PCIe slot. */
-export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>, open: boolean): string {
+/** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them; empty when there is no board or no PCIe slot. */
+export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>): string {
   const { rows, cards, coveredBy } = plan(nodes ?? {});
   if (rows.length === 0) return "";
   const lines = rows.map(({ position, slots }, at) => {
@@ -166,9 +166,9 @@ export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Reco
     const covered = covers.map((id) => `<div class="covered">Covered by card in ${escape(id)}</div>`);
     return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${slots.length ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered].join("")}</div>`;
   });
-  return `<section class="group plan" aria-label="PCIe slot plan"><h3 class="group-title"><button class="fold" type="button" data-fold="plan" aria-expanded="${open}" aria-controls="plan">PCIe slot plan<svg class="fold-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button></h3>
-    <div id="plan"><div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
-    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></div></section>`;
+  return `<section class="group plan" aria-label="PCIe slot plan"><p class="group-title">PCIe slot plan</p>
+    <div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
+    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></section>`;
 }
 
 /** The diagnostics of `report`, or a line saying there are none. */
