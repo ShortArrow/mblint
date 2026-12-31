@@ -347,7 +347,7 @@ function addRepository(root: string, loaded: Files, skipped: { path: string; rea
   const reloaded = editing?.startsWith(root) ?? false;
   const awaited = named !== null && entries[root + named]?.kind === "rig";
   if (named === null && repositoryRigs.length === 1) applyBrought(repositoryRigs[0]![0]);
-  else if (!reloaded && !awaited) applyOpenRigAgain(before, Object.keys(loaded));
+  else if (!reloaded && !awaited && named === null) applyOpenRigAgain(before, Object.keys(loaded));
   if (reloaded) void openEditor(editing !== null && editing in files ? editing : null);
   else render();
 }
