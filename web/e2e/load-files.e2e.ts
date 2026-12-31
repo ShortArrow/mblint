@@ -30,17 +30,23 @@ async function choose(page: Page, name: string, text: string): Promise<void> {
   await page.locator("#file").setInputFiles({ name, mimeType: "application/toml", buffer: Buffer.from(text) });
 }
 
-/** Drops a file named `name` holding `text` on the report, which is away from the file control. */
+/**
+ * Drags a file named `name` holding `text` over the report, which is away from the file control, and drops it there. As in a
+ * browser, the drop comes only if the page accepted the drag.
+ */
 async function drop(page: Page, name: string, text: string): Promise<void> {
-  const dataTransfer = await page.evaluateHandle(
-    ([name, text]) => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([text!], name!, { type: "application/toml" }));
-      return transfer;
+  const accepted = await page.locator("#report").evaluate(
+    (report, [name, text]) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([text!], name!, { type: "application/toml" }));
+      const send = (type: string) => report.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+      const accepted = !send("dragover");
+      if (accepted) send("drop");
+      return accepted;
     },
     [name, text],
   );
-  await page.locator("#report").dispatchEvent("drop", { dataTransfer });
+  expect(accepted, "the page accepts a file dragged over it").toBe(true);
 }
 
 test.beforeEach(async ({ page }) => {
