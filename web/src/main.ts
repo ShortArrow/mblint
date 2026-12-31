@@ -120,7 +120,7 @@ function render(): void {
     ? parts
         .map(([path, device]) =>
           editable(
-            `<button type="button" class="part ${selected === path ? "selected" : ""}" draggable="true" data-part="${escape(path)}">
+            `<button type="button" class="part ${selected === path ? "selected" : ""}" draggable="true" data-part="${escape(path.replace("local/", ""))}">
           <span class="chip" style="background:${colour(path)}"></span>
           <span><b>${escape(device.name)}</b><small class="mono">${escape(interfaceText(device))}${path.startsWith("local/") ? " · loaded" : ""}</small></span>
         </button>`,
@@ -219,7 +219,6 @@ async function load(fileList: FileList | File[]): Promise<void> {
   const refused = chosen.filter((file) => !isLoadableName(file.name));
   const loaded: Loaded[] = await Promise.all(
     chosen
-      .filter((file) => isLoadableName(file.name))
       .map(async (file) => ({ name: file.name, contents: await file.text() })),
   );
   if (chosen.length === 0) return;
@@ -312,7 +311,6 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
-      applyBrought(`local/${name}`);
       applied = true;
     }
   }
