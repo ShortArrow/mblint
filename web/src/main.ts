@@ -717,7 +717,7 @@ function repositoryRoot(at: Address): string {
 function showLink(rig: string | null): void {
   if (link === null) return;
   link = { ...link, rig };
-  history.replaceState(history.state, "", writeLink(link.address, rig));
+  history.pushState(history.state, "", writeLink(link.address, rig));
 }
 
 /**
@@ -747,8 +747,7 @@ async function openLink(): Promise<void> {
     return;
   }
   const refused = await loadFolder(named.address, named.rig === null);
-  if (refused !== null) notices = [...notices, refused];
-  else if (named.rig !== null) {
+  if (refused === null && named.rig !== null) {
     const path = repositoryRoot(named.address) + named.rig;
     const entry = entries[path];
     if (entry?.kind === "rig") applyBrought(path);
