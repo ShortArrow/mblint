@@ -329,12 +329,14 @@ function applyChosen(path: string): void {
 }
 
 /**
- * Applies the rig at `path` that a load or the page's address brings, once the load has taken any edit still waiting.
- * When another rig is open in the editor and holds no text the page did not take, the editor shows the applied rig in
- * its place and the page says so. Text not taken stays in the editor with its rig.
+ * Applies the rig at `path` that a load, a new file or the page's address brings. When another rig is open in the
+ * editor, an edit to it still waiting is taken first, if the caller has not taken it; then, unless it holds text the page
+ * did not take, the editor shows the applied rig in its place and the page says so. Text not taken stays in the editor
+ * with its rig.
  */
 function applyBrought(path: string): void {
   const was = openRig() !== null && editing !== path ? editing : null;
+  if (was !== null) settleEdit();
   applyRig(path, entries[path] as RigEntry);
   if (was !== null && !refused) follow(path, was);
 }
