@@ -24,7 +24,7 @@ const meta: Meta<Args> = {
     const parent = document.createElement("div");
     parent.style.height = "320px";
     parent.style.maxWidth = "560px";
-    const editor = codeEditor(parent, () => kind, () => {}, () => ({ boards: [], sockets: {} }));
+    const editor = codeEditor(parent, () => kind, () => {});
     editor.show(text);
     editor.mark(fault);
     if (complete) {

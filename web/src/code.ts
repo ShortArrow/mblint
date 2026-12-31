@@ -7,7 +7,6 @@ import { Annotation, Compartment } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { complete, faultPosition, quotedRest } from "./complete";
-import type { RigNames } from "./rig-names";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
@@ -60,17 +59,12 @@ function choose(view: EditorView, chosen: Completion, from: number, to: number):
 /**
  * An editor of TOML text in `parent`, coloured as TOML, completing keys and values as `complete`
  * offers them for the kind of file `kind()` names (`board`, `device` or `rig`), and calling
- * `changed` after each edit the user makes. `names` gives what a rig on the board it names may name.
+ * `changed` after each edit the user makes.
  */
-export function codeEditor(
-  parent: HTMLElement,
-  kind: () => string | null,
-  changed: () => void,
-  names: (board: string) => RigNames,
-): CodeEditor {
+export function codeEditor(parent: HTMLElement, kind: () => string | null, changed: () => void): CodeEditor {
   const source = (context: CompletionContext) => {
     const of = SCHEMAS[kind() ?? ""];
-    const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
+    const found = of && complete(of, context.state.doc.toString(), context.pos);
     if (!found) return null;
     return {
       from: found.from,

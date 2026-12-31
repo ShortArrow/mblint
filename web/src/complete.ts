@@ -1,5 +1,3 @@
-import type { RigNames } from "./rig-names";
-
 /** The part of a JSON Schema the completion reads. */
 type Schema = {
   $ref?: string;
@@ -23,17 +21,12 @@ export type Option = { label: string; info?: string };
 type Tables = Map<string, Map<string, string>>;
 
 const HEADER = /^\s*\[\[?\s*(.*?)\s*\]\]?\s*(#.*)?$/;
-const ASSIGNMENT = /^\s*("[^"]*"|'[^']*'|[\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(true|false|-?\d+))/;
+const ASSIGNMENT = /^\s*([\w.-]+)\s*=\s*(?:"([^"]*)"|(true|false|-?\d+))/;
+const ENTRY = /^\s*("[^"]*"|[\w.-]+)\s*=\s*(?:"([^"]*)"|(true|false|-?\d+))/;
 
 /** The segments of a dotted key, each without the quotes around it. */
 function segments(key: string): string[] {
   return [...key.matchAll(/"([^"]*)"|'([^']*)'|([^.\s]+)/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
-}
-
-/** The key's segments and the simple value that `text` assigns, or null when it assigns none. */
-function assignment(text: string): { path: string[]; value: string } | null {
-  const found = ASSIGNMENT.exec(text);
-  return found && { path: segments(found[1]!), value: found[2] ?? found[3] ?? found[4]! };
 }
 
 /** The simple values of every table in `lines`. */
@@ -47,11 +40,12 @@ function tables(lines: string[]): Tables {
       if (!found.has(table)) found.set(table, new Map());
       continue;
     }
-    const assigned = assignment(line);
-    if (assigned) {
-      const key = [table, ...assigned.path.slice(0, -1)].filter(Boolean).join(".");
+    const assignment = ASSIGNMENT.exec(line);
+    if (assignment) {
+      const path = segments(assignment[1]!);
+      const key = [table, ...path.slice(0, -1)].filter(Boolean).join(".");
       if (!found.has(key)) found.set(key, new Map());
-      found.get(key)!.set(assigned.path.at(-1)!, assigned.value);
+      found.get(key)!.set(path.at(-1)!, assignment[2] ?? assignment[3]!);
     }
   }
   return found;
@@ -174,19 +168,6 @@ function allocated(written: Tables, path: string[]): string[] {
   return ids(written, "socket", "bridge").filter((id) => written.get(`nodes.${id}`)!.get("parent") === mux);
 }
 
-/** `id` as a key of a table: bare where TOML allows it, unless `quoted`. */
-function asKey(id: string, quoted: boolean): string {
-  return !quoted && /^[\w-]+$/.test(id) ? id : JSON.stringify(id);
-}
-
-/** The paths of `rig` that the value of `key` in the table at `path` may name: a board, or a device for a socket. `null` elsewhere. */
-function files(rig: RigNames | undefined, path: string[], key: string): string[] | null {
-  if (rig === undefined) return null;
-  if (path.length === 0 && key === "board") return rig.boards;
-  if (path.join(".") !== "bindings") return null;
-  return Object.hasOwn(rig.sockets, key) ? rig.sockets[key]! : [];
-}
-
 /** An inline table left open at the cursor: its key, the text of the entry being typed, and the simple values of its entries. */
 type Braces = { key: string; line: string; written: Map<string, string> };
 
@@ -194,8 +175,8 @@ type Braces = { key: string; line: string; written: Map<string, string> };
 function braces(before: string, after: string): Braces | null {
   const opened = /^([^={]*)=\s*\{([^{}]*)$/.exec(before);
   if (!opened) return null;
-  const entries = (opened[2]! + after.split("}", 1)[0]!).split(",").map(assignment);
-  const written = entries.flatMap((entry) => (entry ? [[entry.path.join("."), entry.value] as [string, string]] : []));
+  const entries = (opened[2]! + after.split("}", 1)[0]!).split(",").map((entry) => ENTRY.exec(entry));
+  const written = entries.flatMap((entry) => (entry ? [[segments(entry[1]!).join("."), entry[2] ?? entry[3]!] as [string, string]] : []));
   return { key: opened[1]!, line: opened[2]!.replace(/^.*,/, ""), written: new Map(written) };
 }
 
@@ -203,17 +184,10 @@ function braces(before: string, after: string): Braces | null {
  * What to offer at `pos` in the TOML text `doc` of a file that `schema` describes: the keys its
  * table may hold that are not yet written, the listed values of the key being assigned, or the nodes
  * the file defines where one of them is named, in place of the word being typed. An inline table is
- * read as a table when it is written on one line. In a rig, `names` gives what the rig may name when
- * its text names the board given, and the boards, that board's sockets not yet bound and the devices
- * each takes are offered. `null` inside a table header, after a value or an
+ * read as a table when it is written on one line. `null` inside a table header, after a value or an
  * inline table that is complete, or under a key the schema does not know.
  */
-export function complete(
-  schema: object,
-  doc: string,
-  pos: number,
-  names?: (board: string) => RigNames,
-): { from: number; options: Option[] } | null {
+export function complete(schema: object, doc: string, pos: number): { from: number; options: Option[] } | null {
   const root = schema as Schema;
   const lines = doc.slice(0, pos).split("\n");
   const before = lines.pop()!;
@@ -228,15 +202,13 @@ export function complete(
   if (inline) written.set(scope.join("."), inline.written);
   const fixedAt = (path: string[]) => written.get(path.join(".")) ?? new Map<string, string>();
 
-  const rig = names?.(written.get("")!.get("board") ?? "");
-
   const equals = line.indexOf("=");
-  const typed = equals < 0 ? /^\s*("[^"]*|[\w.-]*)$/.exec(line)?.[1] : "";
+  const typed = equals < 0 ? /^\s*("[^"]*|[\w.-]*)$/.exec(line)?.[1] : segments(line.slice(0, equals)).join(".");
   if (typed === undefined) return null;
   const quoted = typed.startsWith('"');
-  const dotted = quoted ? [] : segments(equals < 0 ? typed : line.slice(0, equals));
+  const dotted = quoted ? [] : segments(typed);
   const prefix = quoted ? typed : equals < 0 && !typed.endsWith(".") ? (dotted.pop() ?? "") : "";
-  const key = equals < 0 ? null : (dotted.pop() ?? "");
+  const key = equals < 0 ? null : dotted.pop()!;
   const path = [...scope, ...dotted];
 
   let at: Schema | undefined = root;
@@ -251,16 +223,17 @@ export function complete(
     const options = [...keys(root, at, fixed)]
       .filter(([name]) => !present.has(name))
       .map(([name, schemas]) => ({ label: quoted ? JSON.stringify(name) : name, info: schemas.map((s) => s.description).find(Boolean) }));
-    const sockets = rig !== undefined && path.join(".") === "bindings" ? Object.keys(rig.sockets) : allocated(written, path);
-    const ids = sockets.filter((id) => !present.has(id)).map((id) => ({ label: asKey(id, quoted) }));
-    return { from: pos - prefix.length, options: [...options, ...ids] };
+    const lanes = allocated(written, path)
+      .filter((id) => !present.has(id))
+      .map((id) => ({ label: !quoted && /^[\w-]+$/.test(id) ? id : JSON.stringify(id) }));
+    return { from: pos - prefix.length, options: [...options, ...lanes] };
   }
   const value = line.slice(equals + 1);
   const inArray = value.trimStart().startsWith("[");
   const field = child(root, at, key, fixed, inArray);
   if (field === undefined) return null;
   const word = typing(value);
-  const labels = (files(rig, path, key) ?? named(written, path, key))?.map((id) => JSON.stringify(id)) ?? values(root, field);
+  const labels = named(written, path, key)?.map((id) => JSON.stringify(id)) ?? values(root, field);
   if (word === null || (!word.startsWith('"') && labels.includes(word))) return null;
   return { from: pos - word.length, options: labels.map((label) => ({ label })) };
 }
