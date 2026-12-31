@@ -117,8 +117,9 @@ describe("complete", () => {
       expect(offered(board, text('when = { socket = "PCIE1", is = "|" }'))).toEqual(['"empty"', '"occupied"']);
     });
 
-    it("offers nothing after the closing brace, nor for a number", () => {
+    it("offers nothing after the closing brace, in a comment behind it, nor for a number", () => {
       expect(offered(board, text('when = { socket = "PCIE1", is = "empty" }|'))).toEqual([]);
+      expect(offered(board, text("allocate = { PCIE1 = 4 } # x, |"))).toEqual([]);
       expect(offered(board, text("allocate = { PCIE1 = |"))).toEqual([]);
     });
   });
