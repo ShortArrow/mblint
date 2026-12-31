@@ -299,7 +299,7 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
   for (const { name } of taken) {
     const entry = entries[`local/${name}`]!;
     if (entry.kind === "invalid") {
-      notices.push(`${name}: ${entry.message}`);
+      notices.push(name);
     } else if (entry.kind === "board" && staying) {
       if (name !== last || `local/${name}` === board) continue;
       chose = true;
@@ -309,7 +309,6 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       bindings = {};
     } else if (entry.kind === "board") {
       showLink(null);
-      board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
       applyBrought(`local/${name}`);
@@ -403,7 +402,6 @@ function applyRig(path: string, entry: RigEntry): void {
   board = resolved.board;
   bindings = resolved.bindings;
   selected = null;
-  if (resolved.missing.length) notices.push(`${name} names files that were not loaded: ${resolved.missing.join(", ")}`);
 }
 
 /** The notices of the last action, then one for each binding the bracket and the report leave out because the page cannot read its file. */
@@ -682,7 +680,6 @@ document.addEventListener("drop", (event) => {
   if (!transfer) return;
   event.preventDefault();
   if (transfer.files.length) {
-    void load(transfer.files);
     return;
   }
   const socket = (event.target as HTMLElement).closest<HTMLElement>(".node.socket.target")?.dataset.socket;
