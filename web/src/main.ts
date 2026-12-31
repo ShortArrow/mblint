@@ -300,9 +300,11 @@ function add(loaded: Loaded[], offer = false, staying = false): void {
       if (name !== last || `local/${name}` === board) continue;
       chose = true;
       if (guarded) continue;
+      showLink(null);
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "board") {
+      showLink(null);
       board = `local/${name}`;
       bindings = {};
     } else if (entry.kind === "rig") {
