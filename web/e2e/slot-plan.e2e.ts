@@ -47,14 +47,18 @@ test.beforeEach(async ({ page }) => {
 
 test("given a board has PCIe slots, when the user chooses the board, then the plan shows each slot at its position in order", async ({ page }) => {
   await expect(plan(page).locator("[data-plan-position]")).toHaveText([/^PCIE1\s*2$/, /^3$/, /^4$/, /^PCIE2\s*5$/, /^PCIE3\s*6$/]);
+  const above = await Promise.all((await page.locator("#bracket [data-socket]").all()).map((node) => node.boundingBox()));
+  expect((await plan(page).boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(...above.map((box) => box!.y + box!.height)));
 });
 
 test("given a card is thicker than one position, when the user places it in a PCIe slot, then the plan shows it over the positions it covers with its length", async ({ page }) => {
   await place(page, "thick.toml", card("Thick card", 3, 310), "PCIE1");
 
   const drawn = plan(page).locator('[data-plan-card="PCIE1"]');
-  await expect(drawn).toContainText("Thick card");
-  await expect(drawn).toContainText("310 mm");
+  await expect(plan(page).locator('[data-plan-note="2"]')).toHaveText(/^Thick card\s*310 mm$/);
+  const label = (await plan(page).getByText("Thick card", { exact: true }).boundingBox())!;
+  const own = (await plan(page).locator('[data-plan-position="2"]').boundingBox())!;
+  expect(Math.abs(label.y + label.height / 2 - (own.y + own.height / 2))).toBeLessThan(own.height / 2);
   const box = (await drawn.boundingBox())!;
   const rows = await Promise.all([2, 4, 5].map((position) => plan(page).locator(`[data-plan-position="${position}"]`).boundingBox()));
   expect(box.y).toBeGreaterThanOrEqual(rows[0]!.y - 1);
@@ -67,8 +71,9 @@ test("given a card reaches over an empty slot, when the user places the card, th
 
   await place(page, "thick.toml", card("Thick card", 4, 310), "PCIE1");
 
-  await expect(plan(page).locator('[data-plan-position="5"]')).toContainText("Covered by card in PCIE1");
-  await expect(plan(page).locator('[data-plan-position="6"]')).not.toContainText("Covered");
+  await expect(plan(page).locator('[data-plan-note="5"]')).toContainText("Covered by card in PCIE1");
+  await expect(plan(page).locator('[data-plan-note="6"]')).not.toContainText("Covered");
+  await expect(page.getByText("No diagnostics.")).toBeVisible();
 });
 
 test("given two cards of different lengths, when the user places both, then the plan draws the longer at the full width and the other in proportion", async ({ page }) => {
@@ -91,6 +96,27 @@ test("given a short card has a long name, when the user looks at the plan on a n
   const whole = (await plan(page).boundingBox())!;
   const drawing = (await plan(page).locator(".plan-row").first().boundingBox())!;
   for (const text of ["Short card with quite a long name", "90 mm"]) {
+    const box = (await plan(page).getByText(text, { exact: true }).boundingBox())!;
+    expect(box.x, text).toBeGreaterThanOrEqual(drawing.x + drawing.width);
+    expect(box.x + box.width, text).toBeLessThanOrEqual(whole.x + whole.width);
+  }
+});
+
+test("given a card covers a slot and the ids of the slots are long, when the user looks at the plan on a narrow screen, then the mark stands beside the drawing within the plan", async ({ page }) => {
+  const slot = (id: string, index: number) =>
+    `[nodes.${id}]\ntype = "socket"\ncategory = "pcie_slot"\nparent = "cpu"\nphysical_form_factor = "x16"\nmax_electrical_lanes = 4\nslot_index = ${index}\n\n`;
+  await load(
+    page,
+    "long_ids.toml",
+    `schema_version = "2.0.0"\nvendor = "Test"\nmodel = "Long ids"\n\n[nodes.cpu]\ntype = "root"\nbus = "pcie"\nlanes = 8\ngeneration = 4\n\n${slot("PCIE_X16_SLOT_1", 1)}${slot("PCIE_X16_SLOT_2", 2)}`,
+  );
+  await page.locator('[data-board="local/long_ids.toml"]').click();
+  await place(page, "thick.toml", card("Unbroken_name_of_a_card_that_is_long", 2, 310), "PCIE_X16_SLOT_1");
+  await page.setViewportSize({ width: 360, height: 800 });
+
+  const whole = (await plan(page).boundingBox())!;
+  const drawing = (await plan(page).locator(".plan-row").first().boundingBox())!;
+  for (const text of ["Unbroken_name_of_a_card_that_is_long", "Covered by card in PCIE_X16_SLOT_1"]) {
     const box = (await plan(page).getByText(text, { exact: true }).boundingBox())!;
     expect(box.x, text).toBeGreaterThanOrEqual(drawing.x + drawing.width);
     expect(box.x + box.width, text).toBeLessThanOrEqual(whole.x + whole.width);

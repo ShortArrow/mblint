@@ -142,12 +142,17 @@ export function bracketHtml(nodes: Record<string, LayoutNode> | null, context: B
   return groups.join("");
 }
 
-/** The card `card` over the rows of the plan whose first position is `first`. */
-function planCardHtml(card: PlanCard, first: number, entries: Record<string, CatalogEntry>): string {
+/** The outline of `card` over the rows of the plan whose first position is `first`. */
+function planCardHtml(card: PlanCard, first: number): string {
+  const row = card.position - first + 1;
+  return `<div class="plan-card" data-plan-card="${escape(card.socket)}" style="grid-row:${row} / span ${card.thickness};width:${card.share * 100}%;--tint:${colour(card.device)}"></div>`;
+}
+
+/** The name and the length of `card`, for the row of its first position. */
+function planLabelHtml(card: PlanCard, entries: Record<string, CatalogEntry>): string {
   const device = entries[card.device];
   const name = device?.kind === "device" ? device.name : card.device;
-  const row = card.position - first + 1;
-  return `<div class="plan-card" data-plan-card="${escape(card.socket)}" style="grid-row:${row} / span ${card.thickness};width:${card.share * 100}%;--tint:${colour(card.device)}"><span>${escape(name)}</span> <span class="mono">${card.length_mm} mm</span></div>`;
+  return `<div data-plan-label="${escape(card.socket)}"><span>${escape(name)}</span> <span class="mono">${card.length_mm} mm</span></div>`;
 }
 
 /** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them; empty when there is no board or no PCIe slot. */
@@ -155,12 +160,14 @@ export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Reco
   const { rows, cards, coveredBy } = plan(nodes ?? {});
   if (rows.length === 0) return "";
   const lines = rows.map(({ position, slots }, at) => {
+    const row = `style="grid-row:${at + 1}"`;
+    const labels = cards.filter((card) => card.position === position).map((card) => planLabelHtml(card, entries));
     const covers = [...new Set(slots.flatMap((id) => (Object.hasOwn(coveredBy, id) ? [coveredBy[id]!] : [])))];
-    const covered = covers.map((id) => ` <span class="covered">Covered by card in ${escape(id)}</span>`).join("");
-    return `<div class="plan-position" data-plan-position="${position}" style="grid-row:${at + 1}">${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span>${covered}</div><div class="plan-row ${slots.length ? "slot" : ""}" style="grid-row:${at + 1}"></div>`;
+    const covered = covers.map((id) => `<div class="covered">Covered by card in ${escape(id)}</div>`);
+    return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${slots.length ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered].join("")}</div>`;
   });
   return `<section class="group plan" aria-label="PCIe slot plan"><p class="group-title">PCIe slot plan</p>
-    <div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position, entries)).join("")}</div>
+    <div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
     <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></section>`;
 }
 
