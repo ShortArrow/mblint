@@ -929,6 +929,42 @@ body.resizing:has(.splitter.active) {
   color: var(--muted);
   margin: 0 0 8px;
 }
+.plan-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(160px, 420px);
+  grid-auto-rows: minmax(28px, auto);
+  column-gap: 12px;
+}
+.plan-position {
+  grid-column: 1;
+  align-self: center;
+  font-size: 12px;
+}
+.plan-position .covered {
+  color: var(--warn);
+}
+.plan-row {
+  grid-column: 2;
+  border-bottom: 1px solid var(--line);
+}
+.plan-row.slot {
+  background: linear-gradient(var(--supply), var(--supply)) 0 50% / 100% 2px no-repeat;
+}
+.plan-card {
+  grid-column: 2;
+  z-index: 1;
+  margin: 3px 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  border: 1px solid var(--tint);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tint) 24%, var(--panel-2) 70%);
+}
 .tree,
 .branch {
   display: flex;

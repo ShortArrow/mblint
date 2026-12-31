@@ -1,0 +1,102 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const BOARD = "boards/asrock/z890_steel_legend_wifi.toml";
+
+/** The text of a card's file named `name` in the parts, `thickness` positions thick and `length` mm long. */
+function card(name: string, thickness: number, length: number): string {
+  return `schema_version = "2.0.0"
+id = "plan_card"
+name = "${name}"
+type = "card"
+
+[interface]
+protocol = "pcie"
+generation = 4
+lanes = 4
+
+[physical]
+edge = "x4"
+thickness_slots = ${thickness}
+length_mm = ${length}
+`;
+}
+
+/** Loads into the page a file named `name` holding `text`, as the file control does. */
+async function load(page: Page, name: string, text: string): Promise<void> {
+  await page.locator("#file").setInputFiles({ name, mimeType: "application/toml", buffer: Buffer.from(text) });
+}
+
+/** Loads the card `text` as `file` and places it in `socket`. */
+async function place(page: Page, file: string, text: string, socket: string): Promise<void> {
+  await load(page, file, text);
+  await page.locator(`[data-part="local/${file}"]`).click();
+  await page.locator(`#bracket [data-socket="${socket}"]`).click();
+}
+
+/** The plan of the PCIe slots. */
+function plan(page: Page) {
+  return page.getByRole("region", { name: "PCIe slot plan" });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bracket .node").first()).toBeVisible();
+  await page.locator(`[data-board="${BOARD}"]`).click();
+  await expect(page.locator('#bracket [data-socket="PCIE1"]')).toBeVisible();
+});
+
+test("given a board has PCIe slots, when the user chooses the board, then the plan shows each slot at its position in order", async ({ page }) => {
+  await expect(plan(page).locator("[data-plan-position]")).toHaveText([/^PCIE1\s*2$/, /^3$/, /^4$/, /^PCIE2\s*5$/, /^PCIE3\s*6$/]);
+});
+
+test("given a card is thicker than one position, when the user places it in a PCIe slot, then the plan shows it over the positions it covers with its length", async ({ page }) => {
+  await place(page, "thick.toml", card("Thick card", 3, 310), "PCIE1");
+
+  const drawn = plan(page).locator('[data-plan-card="PCIE1"]');
+  await expect(drawn).toContainText("Thick card");
+  await expect(drawn).toContainText("310 mm");
+  const box = (await drawn.boundingBox())!;
+  const rows = await Promise.all([2, 4, 5].map((position) => plan(page).locator(`[data-plan-position="${position}"]`).boundingBox()));
+  expect(box.y).toBeGreaterThanOrEqual(rows[0]!.y - 1);
+  expect(box.y + box.height).toBeGreaterThan(rows[1]!.y + rows[1]!.height / 2);
+  expect(box.y + box.height).toBeLessThanOrEqual(rows[2]!.y + 1);
+});
+
+test("given a card reaches over an empty slot, when the user places the card, then the plan marks that slot as covered and names the slot the card is in", async ({ page }) => {
+  await expect(plan(page)).not.toContainText("Covered");
+
+  await place(page, "thick.toml", card("Thick card", 4, 310), "PCIE1");
+
+  await expect(plan(page).locator('[data-plan-position="5"]')).toContainText("Covered by card in PCIE1");
+  await expect(plan(page).locator('[data-plan-position="6"]')).not.toContainText("Covered");
+});
+
+test("given two cards of different lengths, when the user places both, then the plan draws the longer at the full width and the other in proportion", async ({ page }) => {
+  await place(page, "long.toml", card("Long card", 1, 300), "PCIE1");
+  await place(page, "short.toml", card("Short card", 1, 150), "PCIE2");
+
+  const [long, short, area] = await Promise.all(
+    ['[data-plan-card="PCIE1"]', '[data-plan-card="PCIE2"]', ".plan-row"].map(async (part) => (await plan(page).locator(part).first().boundingBox())!),
+  );
+  expect(long!.width).toBeCloseTo(area!.width, 0);
+  expect(short!.width / long!.width).toBeCloseTo(0.5, 1);
+  expect(short!.x).toBeCloseTo(long!.x, 0);
+});
+
+test("given a board has PCIe slots, when the user looks at the plan, then it says what it leaves out and that distances are not to scale", async ({ page }) => {
+  await expect(plan(page)).toContainText("Only PCIe slots and cards are shown. Distances between slots are not to scale.");
+});
+
+test("given a board without a PCIe slot, when the user chooses it, then the page draws no plan", async ({ page }) => {
+  await expect(plan(page)).toBeVisible();
+
+  await load(
+    page,
+    "slotless.toml",
+    `schema_version = "2.0.0"\nvendor = "Test"\nmodel = "Slotless"\n\n[nodes.cpu]\ntype = "root"\nbus = "pcie"\nlanes = 4\ngeneration = 4\n\n[nodes.M2_1]\ntype = "socket"\ncategory = "m2_slot"\nparent = "cpu"\nkey = "M"\nsupported_protocols = ["pcie"]\nmax_lanes = 4\n`,
+  );
+  await page.locator('[data-board="local/slotless.toml"]').click();
+
+  await expect(page.locator('#bracket [data-socket="M2_1"]')).toBeVisible();
+  await expect(plan(page)).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 import { type Block, linkGbps, rootBars, scaleFor, socketBars } from "./bars";
 import { downloadName } from "./editor";
 import { escape } from "./escape";
+import { plan, type PlanCard } from "./plan";
 import type { CatalogEntry } from "./report/CatalogEntry";
 import type { LayoutNode } from "./report/LayoutNode";
 import type { LinkWidth } from "./report/LinkWidth";
@@ -139,6 +140,28 @@ export function bracketHtml(nodes: Record<string, LayoutNode> | null, context: B
     );
   }
   return groups.join("");
+}
+
+/** The card `card` over the rows of the plan whose first position is `first`. */
+function planCardHtml(card: PlanCard, first: number, entries: Record<string, CatalogEntry>): string {
+  const device = entries[card.device];
+  const name = device?.kind === "device" ? device.name : card.device;
+  const row = card.position - first + 1;
+  return `<div class="plan-card" data-plan-card="${escape(card.socket)}" style="grid-row:${row} / span ${card.thickness};width:${card.share * 100}%;--tint:${colour(card.device)}"><span>${escape(name)}</span> <span class="mono">${card.length_mm} mm</span></div>`;
+}
+
+/** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them; empty when there is no board or no PCIe slot. */
+export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>): string {
+  const { rows, cards, coveredBy } = plan(nodes ?? {});
+  if (rows.length === 0) return "";
+  const lines = rows.map(({ position, slots }, at) => {
+    const covers = [...new Set(slots.flatMap((id) => (Object.hasOwn(coveredBy, id) ? [coveredBy[id]!] : [])))];
+    const covered = covers.map((id) => ` <span class="covered">Covered by card in ${escape(id)}</span>`).join("");
+    return `<div class="plan-position" data-plan-position="${position}" style="grid-row:${at + 1}">${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span>${covered}</div><div class="plan-row ${slots.length ? "slot" : ""}" style="grid-row:${at + 1}"></div>`;
+  });
+  return `<section class="group plan" aria-label="PCIe slot plan"><p class="group-title">PCIe slot plan</p>
+    <div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position, entries)).join("")}</div>
+    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></section>`;
 }
 
 /** The diagnostics of `report`, or a line saying there are none. */

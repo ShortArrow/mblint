@@ -21,3 +21,13 @@ Tests: [`web/e2e/share-link.e2e.ts`](../web/e2e/share-link.e2e.ts)
 | WEB-73 | The page's address names a folder that cannot be loaded. | The user opens the address. | The page reports that it cannot load the folder. It opens as it would without the folder in the address. | `given the page's address names a folder that cannot be loaded, when the user opens the address, then the page reports the failure and opens as it would without the folder` |
 | WEB-74 | The user loads a folder with the GitHub control. The user applies one of its rigs and gives the page's address to another person. | The other person opens the address in their own browser. | They see the same folder with the same rig applied. | `given the user loads a folder with the GitHub control and applies one of its rigs, when another person opens the address the user gives them in their own browser, then they see the same folder with the same rig applied` |
 | WEB-75 | The page's address names only a folder. | The user applies one of its rigs. | The page adds that rig to the address. | `applying a rig of the folder adds it to the address, and choosing another board removes it` |
+
+## Viewing the plan of the PCIe slots
+
+Tests: [`web/e2e/slot-plan.e2e.ts`](../web/e2e/slot-plan.e2e.ts)
+
+| id | Given | When | Then | Tests |
+| --- | --- | --- | --- | --- |
+| WEB-83 | A board has PCIe slots. | The user chooses the board. | The plan shows each PCIe slot at its position, in order of position. | `given a board has PCIe slots, when the user chooses the board, then the plan shows each slot at its position in order`<br>`given a board has PCIe slots, when the user looks at the plan, then it says what it leaves out and that distances are not to scale`<br>`given a board without a PCIe slot, when the user chooses it, then the page draws no plan` |
+| WEB-84 | A board has PCIe slots. A card is thicker than one slot position. | The user places the card in a PCIe slot. | The plan shows the card across the positions its thickness covers and gives its length. | `given a card is thicker than one position, when the user places it in a PCIe slot, then the plan shows it over the positions it covers with its length`<br>`given two cards of different lengths, when the user places both, then the plan draws the longer at the full width and the other in proportion` |
+| WEB-85 | A card placed in one PCIe slot would cover another, empty slot. | The user places the card in the slot from which it covers the empty slot. | The plan marks the empty slot as covered and shows the id of the slot holding the card. | `given a card reaches over an empty slot, when the user places the card, then the plan marks that slot as covered and names the slot the card is in` |

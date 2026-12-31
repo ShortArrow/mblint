@@ -66,7 +66,8 @@ When a file cannot be loaded, the function throws an `Error` whose message names
   "PCIEX16(G5)_1": {
     "kind": "socket", "parent": "mux_cpu_x16", "category": "pcie_slot", "slot_index": 2,
     "device": "devices/rtx_a400.toml", "disabled": false,
-    "offers": { "generation": 5, "lanes": 8 }, "needs": { "generation": 4, "lanes": 8 }
+    "offers": { "generation": 5, "lanes": 8 }, "needs": { "generation": 4, "lanes": 8 },
+    "card": { "thickness_slots": 1, "length_mm": 163 }
   }
 }
 ```
@@ -77,7 +78,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `mux` | `mode`, the position from 0 of the selected mode in the order the modes are declared, or `null` when no mode holds |
 | `bridge` | `lanes`, the upstream lanes it demands of its parent |
 | `controller` | none |
-| `socket` | `category`; `slot_index`, or `null` for a socket other than a PCIe slot; `device`, the path of the device file the rig installs in it, or `null`; `disabled`, whether the selected mode of a mux disables it; `offers`, the generation and lanes the socket offers, as Pass 4 rates a link, or `null` when it states no lane count; `needs`, the generation and lanes of the installed device's PCIe link, or `null` when the socket is empty or the device does not run PCIe |
+| `socket` | `category`; `slot_index`, or `null` for a socket other than a PCIe slot; `device`, the path of the device file the rig installs in it, or `null`; `disabled`, whether the selected mode of a mux disables it; `offers`, the generation and lanes the socket offers, as Pass 4 rates a link, or `null` when it states no lane count; `needs`, the generation and lanes of the installed device's PCIe link, or `null` when the socket is empty or the device does not run PCIe; `card`, the `thickness_slots` and `length_mm` of the card installed in the PCIe slot, or `null` when the socket is not a PCIe slot or has no card |
 
 `parent` is the node's parent id, or `null` for a root or a controller. Sockets inside adapters are not in the layout.
 
@@ -139,6 +140,12 @@ A socket shows its id, the device in it and two bars on one scale of Gbps: what 
 A root shows two bars in lanes, one block per lane: the lanes its children demand above the lanes it supplies. The longest root bar on the board is drawn at the same fixed width. Demanded lanes beyond the supply are marked as an overcommit.
 
 A bar of more than 64 lanes, socket or root, is drawn as at most two blocks instead of one per lane: the lanes up to the point where its marking starts, and the lanes beyond. Its length and its marking are those of the bar drawn lane by lane.
+
+### The plan of the PCIe slots
+
+Below the bracket, the page draws the board's PCIe slots as seen from above. The plan has one row for each slot position, from the position of the first slot to the last position taken by a slot or a card. A row for a position without a slot shows only the position. Each slot's row shows its id and position. A card is drawn from its metal mounting bracket on the left across the rows its thickness covers. The card shows its name and length in mm. The longest card on the board is drawn at the full width of the plan. The other cards are drawn in proportion to their lengths.
+
+When a card covers another slot, the plan marks that slot as covered and shows the id of the slot holding the card. If two cards cover the same slot, the plan shows the id of the slot with the lower position number among the two holding the cards. The mark appears even when the covered slot is empty. The report names the covered slot as obstructed only when a device is installed in it. The plan states that it shows only PCIe slots and cards and that the distances between positions are not to scale. A board without a PCIe slot has no plan.
 
 ### The report
 
