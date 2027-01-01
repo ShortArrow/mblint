@@ -1,5 +1,6 @@
 import "./styles.css";
 import init from "./wasm/mblint_wasm";
+import { colour } from "./colour";
 import { rigBundle, zip } from "./export";
 import type { CodeEditor } from "./code";
 import { downloadName, edit } from "./editor";
@@ -27,7 +28,7 @@ import {
   themeChoice,
   toggleTheme,
 } from "./theme";
-import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
+import { bracketHtml, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
 
 const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";

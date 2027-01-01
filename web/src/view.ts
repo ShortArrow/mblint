@@ -1,4 +1,5 @@
 import { type Block, linkGbps, rootBars, scaleFor, socketBars } from "./bars";
+import { colour } from "./colour";
 import { downloadName } from "./editor";
 import { escape } from "./escape";
 import { plan, type PlanCard } from "./plan";
@@ -28,13 +29,6 @@ export function editable(item: string, path: string, editing: string | null): st
   return `<div class="item">${item}<button type="button" class="tool edit ${path === editing ? "selected" : ""}" data-edit="${escape(path)}" title="Edit ${escape(downloadName(path))}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3-8 8h-3v-3zM9 4l3 3" /></svg>
   </button></div>`;
-}
-
-/** The colour that marks the part at `path` wherever it is drawn. */
-export function colour(path: string): string {
-  let hash = 0;
-  for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return `hsl(${hash % 360} 62% 50%)`;
 }
 
 export function linkText(link: LinkWidth): string {
