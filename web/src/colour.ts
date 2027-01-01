@@ -9,3 +9,8 @@ function hueOf(path: string): number {
 export function colour(path: string): string {
   return `hsl(${hueOf(path)} 62% 50%)`;
 }
+
+/** The hue of `colour`, dark enough in every hue that white text on it has a contrast of at least 7:1. */
+export function bodyColour(path: string): string {
+  return `hsl(${hueOf(path)} 62% 22%)`;
+}
