@@ -55,7 +55,7 @@ pub fn check(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
 /// that cannot be loaded.
 #[wasm_bindgen(js_name = lint)]
 pub fn lint_board(files: JsValue, board: &str) -> Result<JsValue, JsError> {
-    let report = lint_files(&from_js(files)?, board).map_err(|_| js_error("not loaded"))?;
+    let report = lint_files(&from_js(files)?, board).map_err(js_error)?;
     to_js(&report)
 }
 
@@ -69,7 +69,7 @@ pub fn catalog(files: JsValue) -> Result<JsValue, JsError> {
 /// file that cannot be loaded.
 #[wasm_bindgen]
 pub fn layout(files: JsValue, rig: &str) -> Result<JsValue, JsError> {
-    let nodes = layout_files(&from_js(files)?, rig).map_err(|_| js_error("not loaded"))?;
+    let nodes = layout_files(&from_js(files)?, rig).map_err(js_error)?;
     to_js(&nodes)
 }
 

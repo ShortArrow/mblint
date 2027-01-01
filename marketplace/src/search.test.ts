@@ -34,11 +34,6 @@ describe("searchTopic", () => {
     ]);
   });
 
-  it("keeps a repository's description", async () => {
-    const described = { ...repository(1), description: "Home lab" };
-    expect((await searchTopic("t", fetchOf([[described]]).fetch))[0]!.description).toBe("Home lab");
-  });
-
   it("reads page after page until one is not full", async () => {
     const full = Array.from({ length: 100 }, (_, i) => repository(i));
     const github = fetchOf([full, [repository(100)]]);

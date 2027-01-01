@@ -1,4 +1,5 @@
 import { type Block, linkGbps, rootBars, scaleFor, socketBars } from "./bars";
+import { colour } from "./colour";
 import { downloadName } from "./editor";
 import { escape } from "./escape";
 import { plan, type PlanCard } from "./plan";
@@ -28,13 +29,6 @@ export function editable(item: string, path: string, editing: string | null): st
   return `<div class="item">${item}<button type="button" class="tool edit ${path === editing ? "selected" : ""}" data-edit="${escape(path)}" title="Edit ${escape(downloadName(path))}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3-8 8h-3v-3zM9 4l3 3" /></svg>
   </button></div>`;
-}
-
-/** The colour that marks the part at `path` wherever it is drawn. */
-export function colour(path: string): string {
-  let hash = 0;
-  for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return `hsl(${hash % 360} 62% 50%)`;
 }
 
 export function linkText(link: LinkWidth): string {
@@ -155,8 +149,8 @@ function planLabelHtml(card: PlanCard, entries: Record<string, CatalogEntry>): s
   return `<div data-plan-label="${escape(card.socket)}"><span>${escape(name)}</span> <span class="mono">${card.length_mm} mm</span></div>`;
 }
 
-/** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them; empty when there is no board or no PCIe slot. */
-export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>): string {
+/** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them, under a heading that says whether it is `open`; empty when there is no board or no PCIe slot. */
+export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>, open: boolean): string {
   const { rows, cards, coveredBy } = plan(nodes ?? {});
   if (rows.length === 0) return "";
   const lines = rows.map(({ position, slots }, at) => {
@@ -166,9 +160,9 @@ export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Reco
     const covered = covers.map((id) => `<div class="covered">Covered by card in ${escape(id)}</div>`);
     return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${slots.length ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered].join("")}</div>`;
   });
-  return `<section class="group plan" aria-label="PCIe slot plan"><p class="group-title">PCIe slot plan</p>
-    <div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
-    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></section>`;
+  return `<section class="group plan" aria-label="PCIe slot plan"><h3 class="group-title"><button class="fold" type="button" data-fold="plan" aria-expanded="${open}" aria-controls="plan">PCIe slot plan<svg class="fold-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button></h3>
+    <div id="plan"><div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
+    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></div></section>`;
 }
 
 /** The diagnostics of `report`, or a line saying there are none. */
