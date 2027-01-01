@@ -958,71 +958,19 @@ body.resizing:has(.splitter.active) {
 }
 .plan-row {
   grid-column: 2;
-  display: flex;
-  align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.plan-row.slot::before {
-  content: "";
-  width: calc(100% - 18px);
-  height: 8px;
-  border: 1px solid var(--ink);
-}
-.plan-free {
-  grid-column: 2;
-  justify-self: end;
-  width: 7px;
-  margin: 3px 0;
-  border: 1px solid var(--ink);
-  border-left: 0;
+.plan-row.slot {
+  background: linear-gradient(var(--supply), var(--supply)) 0 50% / 100% 2px no-repeat;
 }
 .plan-card {
   grid-column: 2;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: subgrid;
-  min-width: 32px;
   margin: 3px 0;
-  overflow: hidden;
-  border: 1px solid var(--ink);
-  background: var(--body);
-  color: #fff;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.plan-card > * {
-  grid-column: 1;
-}
-.plan-edge {
-  align-self: end;
-  border-bottom: 1px solid color-mix(in srgb, #fff 50%, transparent);
-}
-.plan-takes,
-.plan-under {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1ch;
-  align-self: center;
-  overflow: hidden;
-}
-.plan-takes {
-  grid-row: 1;
-  height: 1lh;
-  padding-left: 8px;
-}
-.plan-under {
-  justify-self: start;
-  max-width: calc(100% - 6px);
-  height: calc(1lh + 2px);
-  margin-left: 4px;
-  border: 1px dashed #fff;
-  padding: 0 3px;
-}
-@media (forced-colors: active) {
-  .plan-card {
-    forced-color-adjust: none;
-  }
+  border: 1px solid var(--tint);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tint) 24%, var(--panel-2) 70%);
 }
 .tree,
 .branch {
