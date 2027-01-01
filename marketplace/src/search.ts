@@ -22,7 +22,7 @@ export async function searchTopic(token: string, fetch: (request: Request) => Pr
     found.push(
       ...items.map(({ full_name, description, stargazers_count, pushed_at, html_url }) => ({
         full_name,
-        description,
+        description: null,
         stargazers_count,
         pushed_at,
         html_url,

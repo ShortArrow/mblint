@@ -42,5 +42,5 @@ export function listRepositories(found: Found[], excluded: string[]): Listing[] 
 /** The entries of `listed` whose name or description contains `text`, ignoring case. */
 export function narrow(listed: Listing[], text: string): Listing[] {
   const wanted = text.toLowerCase();
-  return listed.filter((entry) => `${entry.name}\n${entry.description}`.toLowerCase().includes(wanted));
+  return listed.filter((entry) => `${entry.name}${entry.description}`.toLowerCase().includes(wanted));
 }

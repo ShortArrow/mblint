@@ -18,7 +18,7 @@ function storeIn(kv: Env["LISTING"]): Store {
       const text = await kv.get(KEY);
       return text === null ? null : (JSON.parse(text) as Kept);
     },
-    keep: (kept) => kv.put(KEY, JSON.stringify(kept)),
+    keep: (kept) => kv.put(KEY, JSON.stringify(kept.found)),
   };
 }
 
@@ -36,7 +36,7 @@ export async function handle(
   const url = new URL(request.url);
   if (url.pathname === "/privacy") return new Response(renderPrivacy(), { headers: { "content-type": "text/html; charset=utf-8" } });
   if (url.pathname !== "/") return new Response("Not found", { status: 404 });
-  const answer = await currentAnswer(now, storeIn(env.LISTING), () => searchTopic(env.GITHUB_TOKEN, fetch));
+  const answer = await currentAnswer(now, storeIn(env.LISTING), () => searchTopic("", fetch));
   const status = answer.kind === "answer" ? 200 : 503;
   return new Response(renderPage(answer, EXCLUDED, url.searchParams.get("q") ?? "", now), {
     status,
@@ -45,5 +45,5 @@ export async function handle(
 }
 
 export default {
-  fetch: (request: Request, env: Env) => handle(request, env, Date.now(), (outgoing) => fetch(outgoing)),
+  fetch: (request: Request, env: Env) => handle(request, env, 0, (outgoing) => fetch(outgoing)),
 };

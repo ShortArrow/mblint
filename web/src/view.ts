@@ -26,7 +26,7 @@ type Scale = { gbps: number; lane: number };
 
 /** The list item `item` with the control that opens the file at `path` in the editor, marked when `path` is `editing`. */
 export function editable(item: string, path: string, editing: string | null): string {
-  return `<div class="item">${item}<button type="button" class="tool edit ${path === editing ? "selected" : ""}" data-edit="${escape(path)}" title="Edit ${escape(downloadName(path))}">
+  return `<div class="item">${item}<button type="button" class="tool edit ${path === editing ? "selected" : ""}" data-edit="${path}" title="Edit ${downloadName(path)}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3-8 8h-3v-3zM9 4l3 3" /></svg>
   </button></div>`;
 }
@@ -63,11 +63,11 @@ function socketHtml(id: string, socket: Socket, context: BracketContext, scale: 
   const link = report?.links[id];
   const target = takes(entries, selected, socket.category);
   return `<div class="node socket ${socket.disabled ? "disabled" : ""} ${finding ? `flag-${finding.severity}` : ""} ${target ? "target" : ""}" data-socket="${escape(id)}" data-category="${socket.category}">
-    <div class="title"><b class="mono">${escape(id)}</b><span class="meta">${socket.category.replace("_", " ")}${socket.slot_index === null ? "" : ` · slot ${socket.slot_index}`}</span></div>
+    <div class="title"><b class="mono">${id}</b><span class="meta">${socket.category.replace("_", " ")}${socket.slot_index === null ? "" : ` · slot ${socket.slot_index}`}</span></div>
     ${
       name === null
         ? `<div class="device meta">${socket.disabled ? "disabled by a mux" : "empty"}</div>`
-        : `<div class="device"><span class="dot" style="background:${tint}"></span>${escape(name)}<button class="remove" type="button" data-remove="${escape(id)}" aria-label="Remove">✕</button></div>`
+        : `<div class="device"><span class="dot" style="background:${tint}"></span>${name}<button class="remove" type="button" data-remove="${escape(id)}" aria-label="Remove">✕</button></div>`
     }
     ${rows ? `<div class="bars">${rows}</div>` : ""}
     ${link ? `<div class="meta mono">link ${linkText(link)} · ${link.gbps.toFixed(2)} Gbps</div>` : ""}
@@ -81,17 +81,17 @@ function nodeHtml(tree: TreeNode, context: BracketContext, scale: Scale): string
       return socketHtml(id, node, context, scale);
     case "root": {
       const bars = rootBars(node.demanded, node.supplied);
-      return `<div class="node root"><div class="title"><b class="mono">${escape(id)}</b><span class="meta">Gen${node.generation}</span></div>
+      return `<div class="node root"><div class="title"><b class="mono">${id}</b><span class="meta">Gen${node.generation}</span></div>
         <div class="bars">
           ${barRow("needs", blocks(bars.needs, scale.lane, () => "var(--accent)"), `${node.demanded} lanes`)}
           ${barRow("gives", blocks(bars.gives, scale.lane, () => "var(--supply)"), `${node.supplied} lanes`)}
         </div></div>`;
     }
     case "mux":
-      return `<div class="node mux"><div class="title"><b class="mono">${escape(id)}</b><span class="meta">mux</span></div>
+      return `<div class="node mux"><div class="title"><b class="mono">${id}</b><span class="meta">mux</span></div>
         <div class="meta">${node.mode === null ? "no mode holds" : `mode ${node.mode + 1}`}</div></div>`;
     case "bridge":
-      return `<div class="node"><div class="title"><b class="mono">${escape(id)}</b><span class="meta">bridge</span></div>
+      return `<div class="node"><div class="title"><b class="mono">${id}</b><span class="meta">bridge</span></div>
         <div class="meta">demands ${node.lanes} lanes</div></div>`;
     case "controller":
       return "";
@@ -189,14 +189,14 @@ export function diagnosticsHtml(report: Report | null): string {
   return report === null || report.diagnostics.length === 0
     ? `<p class="empty">No diagnostics.</p>`
     : report.diagnostics
-        .map((d) => `<div class="diag"><span class="sev ${d.severity}">${d.severity}</span><span>${escape(d.message)}<code>${d.code}</code></span></div>`)
+        .map((d) => `<div class="diag"><span class="sev ${d.severity}">${d.severity}</span><span>${d.message}<code>${d.code}</code></span></div>`)
         .join("");
 }
 
 /** The links of `report` as a table, or a line saying there are none. */
 export function linksHtml(report: Report | null): string {
   const rows = Object.entries(report?.links ?? {})
-    .map(([socket, link]) => `<tr><td class="mono">${escape(socket)}</td><td class="mono">${linkText(link!)} · ${link!.gbps.toFixed(2)} Gbps</td></tr>`)
+    .map(([socket, link]) => `<tr><td class="mono">${socket}</td><td class="mono">${linkText(link!)} · ${link!.gbps.toFixed(2)} Gbps</td></tr>`)
     .join("");
   return rows ? `<table>${rows}</table>` : `<span class="meta">No links.</span>`;
 }
@@ -212,7 +212,7 @@ export function noticesHtml(notices: Notice[]): string {
   return notices
     .map((n) =>
       typeof n === "string"
-        ? `<div class="notice">${escape(n)}</div>`
+        ? `<div class="notice">${n}</div>`
         : `<div class="notice offer">Others can open this rig once it is on GitHub. <button type="button" class="button" data-publish>How to publish it</button></div>`,
     )
     .join("");
