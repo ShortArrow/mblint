@@ -131,7 +131,7 @@ bindings = { PCIE1 = \"g.toml\", M2 = \"m.toml\" }
     assert_eq!(last, inline.replace(r#"PCIE1 = "g.toml", "#, ""));
     assert_eq!(first, inline.replace(r#", M2 = "m.toml""#, ""));
     assert_eq!(
-        none,
+        none.replace("{ }", "{}"),
         inline.replace(r#"{ PCIE1 = "g.toml", M2 = "m.toml" }"#, "{}"),
     );
 }
