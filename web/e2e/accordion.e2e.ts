@@ -58,6 +58,17 @@ test("the browser remembers which lists are open", async ({ page }) => {
   await expect(page.locator("#boards")).toBeVisible();
 });
 
+test("the browser remembers the boards and the parts folded, each by itself", async ({ page }) => {
+  await fold(page, "Boards");
+  await fold(page, "Parts");
+
+  await page.reload();
+
+  await expect(page.locator("#boards")).toBeHidden();
+  await expect(page.locator("#parts")).toBeHidden();
+  await expect(page.locator("#rigs")).toBeVisible();
+});
+
 test("the controls that create a file neither collapse nor open their list", async ({ page }) => {
   await page.locator('[data-new="board"]').click();
   await page.locator(".new-menu > summary").click();
