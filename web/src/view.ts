@@ -1,5 +1,4 @@
 import { type Block, linkGbps, rootBars, scaleFor, socketBars } from "./bars";
-import { bodyColour, colour } from "./colour";
 import { downloadName } from "./editor";
 import { escape } from "./escape";
 import { plan, type PlanCard } from "./plan";
@@ -29,6 +28,13 @@ export function editable(item: string, path: string, editing: string | null): st
   return `<div class="item">${item}<button type="button" class="tool edit ${path === editing ? "selected" : ""}" data-edit="${escape(path)}" title="Edit ${escape(downloadName(path))}">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3-8 8h-3v-3zM9 4l3 3" /></svg>
   </button></div>`;
+}
+
+/** The colour that marks the part at `path` wherever it is drawn. */
+export function colour(path: string): string {
+  let hash = 0;
+  for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return `hsl(${hash % 360} 62% 50%)`;
 }
 
 export function linkText(link: LinkWidth): string {
@@ -136,22 +142,10 @@ export function bracketHtml(nodes: Record<string, LayoutNode> | null, context: B
   return groups.join("");
 }
 
-/** The noun for `count` positions. */
-function noun(count: number): string {
-  return count === 1 ? "position" : "positions";
-}
-
-/**
- * The body of `card` over the rows of the plan whose first position is `first`, with the positions it
- * takes and a mark for each slot of `under`, the empty slots it covers. Where the body is too short for
- * the words, the page shows the number and the sign alone.
- */
-function planCardHtml(card: PlanCard, first: number, under: { id: string; position: number }[]): string {
-  const edges = Array.from({ length: card.thickness - 1 }, (_, edge) => `<span class="plan-edge" style="grid-row:${edge + 1}"></span>`);
-  const marks = under.map(
-    ({ id, position }) => `<span class="plan-under mono" data-plan-under="${escape(id)}" style="grid-row:${position - card.position + 1}"><span>✕</span> <span>${escape(id)}</span></span>`,
-  );
-  return `<div class="plan-card" data-plan-card="${escape(card.socket)}" style="grid-row:${card.position - first + 1} / span ${card.thickness};width:${card.share * 100}%;--body:${bodyColour(card.device)}">${edges.join("")}<span class="plan-takes"><b>${card.thickness}</b> <span>${noun(card.thickness)}</span></span>${marks.join("")}</div>`;
+/** The outline of `card` over the rows of the plan whose first position is `first`. */
+function planCardHtml(card: PlanCard, first: number): string {
+  const row = card.position - first + 1;
+  return `<div class="plan-card" data-plan-card="${escape(card.socket)}" style="grid-row:${row} / span ${card.thickness};width:${card.share * 100}%;--tint:${colour(card.device)}"></div>`;
 }
 
 /** The name and the length of `card`, for the row of its first position. */
@@ -163,25 +157,18 @@ function planLabelHtml(card: PlanCard, entries: Record<string, CatalogEntry>): s
 
 /** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them, under a heading that says whether it is `open`; empty when there is no board or no PCIe slot. */
 export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>, open: boolean): string {
-  const { rows, cards, coveredBy, free } = plan(nodes ?? {});
+  const { rows, cards, coveredBy } = plan(nodes ?? {});
   if (rows.length === 0) return "";
-  const first = rows[0]!.position;
-  const taken = new Set(cards.map((card) => card.socket));
   const lines = rows.map(({ position, slots }, at) => {
     const row = `style="grid-row:${at + 1}"`;
     const labels = cards.filter((card) => card.position === position).map((card) => planLabelHtml(card, entries));
     const covers = [...new Set(slots.flatMap((id) => (Object.hasOwn(coveredBy, id) ? [coveredBy[id]!] : [])))];
     const covered = covers.map((id) => `<div class="covered">Covered by card in ${escape(id)}</div>`);
-    const room = free.filter((run) => run.position === position).map((run) => `<div>Free: ${run.positions} ${noun(run.positions)}</div>`);
-    const open = slots.some((id) => !taken.has(id) && !Object.hasOwn(coveredBy, id));
-    return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${open ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered, ...room].join("")}</div>`;
+    return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${slots.length ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered].join("")}</div>`;
   });
-  const under = (card: PlanCard) =>
-    rows.flatMap(({ position, slots }) => slots.filter((id) => !taken.has(id) && Object.hasOwn(coveredBy, id) && coveredBy[id] === card.socket).map((id) => ({ id, position })));
-  const gaps = free.map((run) => `<div class="plan-free" data-plan-free="${run.position}" style="grid-row:${run.position - first + 1} / span ${run.positions}"></div>`);
   return `<section class="group plan" aria-label="PCIe slot plan"><h3 class="group-title"><button class="fold" type="button" data-fold="plan" aria-expanded="${open}" aria-controls="plan">PCIe slot plan<svg class="fold-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button></h3>
-    <div id="plan"><div class="plan-grid">${lines.join("")}${gaps.join("")}${cards.map((card) => planCardHtml(card, first, under(card))).join("")}</div>
-    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale. A card's thickness is the whole number of positions its file gives.</p></div></section>`;
+    <div id="plan"><div class="plan-grid">${lines.join("")}${cards.map((card) => planCardHtml(card, rows[0]!.position)).join("")}</div>
+    <p class="meta">Only PCIe slots and cards are shown. Distances between slots are not to scale.</p></div></section>`;
 }
 
 /** The diagnostics of `report`, or a line saying there are none. */
