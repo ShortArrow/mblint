@@ -155,6 +155,7 @@ test("given a card in the parts, when the user places it, then its body in the p
   const painted = (found: Locator) => found.evaluate((element) => getComputedStyle(element).backgroundColor);
   const body = await painted(plan(page).locator('[data-plan-card="PCIE1"]'));
   const listed = await painted(page.locator('[data-part="local/thick.toml"] .chip'));
+  expect(body, "the body is solid").toMatch(/^rgb\(/);
   expect(Math.abs(hue(body) - hue(listed))).toBeLessThan(3);
   const lightest = (colour: string) => Math.max(...colour.match(/[\d.]+/g)!.slice(0, 3).map(Number));
   expect(lightest(body)).toBeLessThan(lightest(listed));
@@ -171,6 +172,7 @@ test("given a slot holds a card, when the user places another card that reaches 
     return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
   });
   expect(onTop).toBe(true);
+  await expect(inner, "the body is solid").toHaveCSS("background-color", /^rgb\(/);
   await expect(plan(page).locator("[data-plan-under]")).toHaveCount(0);
 });
 
