@@ -21,3 +21,25 @@
 | WEB-73 | ページのアドレスは読み込めないフォルダーを指している。 | 利用者がそのアドレスを開く。 | ページはフォルダーを読み込めないことを示す。アドレスにフォルダーがないときと同じようにページが開く。 | `given the page's address names a folder that cannot be loaded, when the user opens the address, then the page reports the failure and opens as it would without the folder` |
 | WEB-74 | 利用者が GitHub から読み込む操作でフォルダーを読み込む。そこにある rig の一つを適用し、ページのアドレスを別の人に渡す。 | その人が自分のブラウザでそのアドレスを開く。 | 同じフォルダーが開き、同じ rig が適用される。 | `given the user loads a folder with the GitHub control and applies one of its rigs, when another person opens the address the user gives them in their own browser, then they see the same folder with the same rig applied` |
 | WEB-75 | ページのアドレスはフォルダーだけを指している。 | 利用者がそのフォルダーにある rig の一つを適用する。 | ページはその rig をアドレスに加える。 | `applying a rig of the folder adds it to the address, and choosing another board removes it` |
+
+## エディタで利用者の入力を補完する
+
+テスト：[`web/e2e/completion.e2e.ts`](../web/e2e/completion.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-76 | ボード、デバイス、rig のいずれかがエディタで開いている。 | 利用者がキーを打ち始める。 | エディタはそのファイルがその場所に持てるキーで補完を勧める。勧められたキーを選ぶと、打っているキーが補完される。 | `given a board is open in the editor, when the user types the start of a key in a PCIe slot's table, then the editor offers the slot's key and completes it`<br>`given a device is open in the editor, when the user types the start of a key in a card's physical table, then the editor offers the card's key and completes it`<br>`given a rig is open in the editor, when the user types the start of a key at the top of the file, then the editor offers the rig's key and completes it` |
+| WEB-77 | ボード、デバイス、rig のいずれかがエディタで開いている。 | 利用者が、ソケットのカテゴリのように取りうる値が列挙されているフィールドで、`=` の後に値を打ち始める。 | エディタは列挙されている値で補完を勧める。一つを選ぶと、値が補完される。 | `given a board is open in the editor, when the user types the start of a socket's category, then the editor offers the category and completes it` |
+| WEB-79 | 利用者が列挙された値の一つを最後まで打っている。引用符で囲む値なら、閉じ引用符まで打っている。 | 利用者が Enter を押す。 | エディタは改行し、打った値をそのまま残す。 | `given the user has typed a listed value with its closing quote, when the user presses Enter, then the editor starts a new line and keeps the value`<br>`given the user has typed the whole of a flag's value, when the user presses Enter, then the editor starts a new line and keeps the value` |
+| WEB-80 | 列挙された値の一つが引用符で囲まれている。 | 利用者が引用符の内側に文字を打ち、勧められた値を一つ選ぶ。 | エディタは引用符を含む値全体を選んだ値に置き換える。 | `given a listed value stands in quotes, when the user types inside them and chooses an offered value, then that value replaces the whole of the one there` |
+## PCIe スロットの平面図を見る
+
+テスト：[`web/e2e/slot-plan.e2e.ts`](../web/e2e/slot-plan.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-83 | ボードに PCIe スロットがある。 | 利用者がそのボードを選ぶ。 | 平面図は各 PCIe スロットを位置番号の順に、それぞれの位置に示す。 | `given a board has PCIe slots, when the user chooses the board, then the plan shows each slot at its position in order`<br>`given a board has PCIe slots, when the user looks at the plan, then it says what it leaves out and that distances are not to scale`<br>`given a board without a PCIe slot, when the user chooses it, then the page draws no plan` |
+| WEB-84 | ボードに PCIe スロットがある。カードの厚さがスロット 1 個分を超える。 | 利用者がそのカードを PCIe スロットに装着する。 | 平面図はカードを厚さに応じた数のブラケット位置にまたがって描き、カードの長さを示す。 | `given a card is thicker than one position, when the user places it in a PCIe slot, then the plan shows it over the positions it covers with its length`<br>`given two cards of different lengths, when the user places both, then the plan draws the longer at the full width and the other in proportion`<br>`given a short card has a long name, when the user looks at the plan on a narrow screen, then the name and the length stand whole beside the drawing` |
+| WEB-85 | ある PCIe スロットにカードを装着すると、カードが別の空のスロットを覆う。 | 利用者が、カードを装着すると空のスロットが覆われる位置のスロットにカードを装着する。 | 平面図は空のスロットが覆われていることを示す印を付け、カードを装着したスロットの ID を示す。 | `given a card reaches over an empty slot, when the user places the card, then the plan marks that slot as covered and names the slot the card is in`<br>`given a card covers a slot and the ids of the slots are long, when the user looks at the plan on a narrow screen, then the mark stands beside the drawing within the plan` |
+| WEB-89 | 平面図が開いている。 | 利用者が平面図の見出しを押す。 | 平面図が見出しだけに畳まれ、もう一度見出しを押すと開く。 | `given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again` |
+| WEB-90 | 利用者が平面図を畳んでいる。 | 利用者がカードを装着するか、別のボードを選ぶか、ページをもう一度開く。 | 平面図は畳まれたままである。 | `given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed`<br>`given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed` |
