@@ -3,7 +3,7 @@ import { type Listing, SIMULATOR, listRepositories, narrow } from "./listing";
 
 /** `text` with the characters HTML gives meaning to replaced by their references. */
 function escape(text: string): string {
-  return text.replace(/[<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
 const STYLE = `:root {
@@ -99,7 +99,7 @@ ${PUBLISH}
 
 /** One repository as a list item. */
 function item(entry: Listing): string {
-  return `<li><a href="${escape(entry.repository)}">${escape(entry.name)}</a> <span>★</span> <span>${escape(entry.pushedAt.slice(0, 10))}</span>
+  return `<li><a href="${escape(entry.repository)}">${escape(entry.name)}</a> <span>★ ${entry.stars}</span> <span>${escape(entry.pushedAt.slice(0, 10))}</span>
 <p>${escape(entry.description)}</p>
 <a class="button" href="${escape(entry.open)}">Open in the simulator</a></li>`;
 }
@@ -107,7 +107,7 @@ function item(entry: Listing): string {
 /** How long before `now` the answer taken at `at` was, when it is an hour or more. */
 function age(at: number, now: number): string {
   const hours = Math.floor((now - at) / HOUR);
-  return hours <= 1 ? "" : `<p>This list was taken from GitHub ${hours} ${hours === 1 ? "hour" : "hours"} ago.</p>`;
+  return hours < 1 ? "" : `<p>This list was taken from GitHub ${hours} ${hours === 1 ? "hour" : "hours"} ago.</p>`;
 }
 
 /**
@@ -115,9 +115,9 @@ function age(at: number, now: number): string {
  * not name, narrowed by `text`, or why there are none.
  */
 export function renderPage(answer: Answer, excluded: string[], text: string, now: number): string {
-  if (answer.kind === "busy") return frame("<p>The marketplace is busy.</p>", text);
-  if (answer.kind === "unreachable") return frame("<p>GitHub cannot be reached.</p>", text);
-  const listed = narrow(listRepositories(answer.found, []), text);
+  if (answer.kind === "busy") return frame("<p>The marketplace is busy; try again later.</p>", text);
+  if (answer.kind === "unreachable") return frame("<p>GitHub cannot be reached; try again later.</p>", text);
+  const listed = narrow(listRepositories(answer.found, excluded), text);
   return frame(`${age(answer.at, now)}<ul class="repositories">\n${listed.map(item).join("\n")}\n</ul>`, text);
 }
 

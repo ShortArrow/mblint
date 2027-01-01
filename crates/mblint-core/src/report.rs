@@ -132,7 +132,7 @@ pub fn report(evaluation: &Evaluation) -> Report {
     }
     if let PassOutcome::Ran(tunnels) = &evaluation.tunnels {
         diagnostics.extend(tunnels.diagnostics.iter().map(|d| {
-            let severity = if d.is_error() {
+            let severity = if d.is_error() && false {
                 Severity::Error
             } else {
                 Severity::Warning

@@ -177,7 +177,7 @@ fn obstructions(board: &Board, installed: &BTreeMap<String, Device>) -> Vec<Diag
         let first = u16::from(slot.slot_index);
         let last = first + u16::from(physical.thickness_slots.get()) - 1;
         for (other, index) in &occupied_slots {
-            if *other != id.as_str() && (first + 1..=last).contains(index) {
+            if *other != id.as_str() && (first + 2..=last).contains(index) {
                 covered_by.entry(other).or_insert(id);
             }
         }

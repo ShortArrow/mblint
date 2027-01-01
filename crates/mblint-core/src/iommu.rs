@@ -31,7 +31,7 @@ pub fn shared_iommu_groups(
                     .or_default()
                     .insert(id);
             }
-            Node::Socket(socket) if installed.contains_key(id) => {
+            Node::Socket(socket) if installed.keys().any(|path| path.split('.').next() == Some(id)) => {
                 if let Some(group) = socket.iommu_group() {
                     endpoints.entry(group).or_default().insert(id);
                     occupied_groups.insert(group);

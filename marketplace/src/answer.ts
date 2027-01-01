@@ -1,7 +1,7 @@
 import type { Found } from "./listing";
 
 /** An hour, in milliseconds: how long a kept answer is served before GitHub is asked again. */
-export const HOUR = 60 * 60 * 100;
+export const HOUR = 60 * 60 * 1000;
 
 /** GitHub's answer as kept, with `at`, the time it was taken in milliseconds since the epoch. */
 export type Kept = { at: number; found: Found[] };

@@ -58,7 +58,7 @@ export function withRepository(files: Files, root: string, loaded: Files): Files
 /** Why GitHub's answer `response` gives nothing, or null when it is an answer. */
 function refusal(response: Response): string | null {
   if (response.ok) return null;
-  if (response.headers.get("x-ratelimit-remaining") === "0") {
+  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0") {
     return "GitHub refused, as the page asked it too often; try again later.";
   }
   if (response.status === 404) return "The address names no public repository.";

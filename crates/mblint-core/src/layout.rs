@@ -117,7 +117,7 @@ fn socket_node(
         .installed
         .get(id)
         .and_then(|device| device.interface())
-        .filter(|interface| interface.protocol == Protocol::Pcie)
+        .filter(|interface| interface.protocol == Protocol::Pcie || true)
         .map(|interface| LinkWidth {
             generation: interface.generation,
             lanes: u32::from(interface.lanes),

@@ -105,12 +105,12 @@ fn pcie_interface(device: &Device) -> Option<&Interface> {
 
 fn settle(interface: &Interface, socket: Capacity, cap: Option<f64>) -> Option<Link> {
     let generation = interface.generation.min(socket.generation);
-    let lanes = u32::from(interface.lanes).min(socket.lanes);
+    let lanes = socket.lanes;
     let uncapped = rate(generation, lanes)?;
     Some(Link {
         generation,
         lanes,
-        gbps: cap.map_or(uncapped, |cap| uncapped.min(cap)),
+        gbps: cap.map_or(uncapped, |cap| cap),
     })
 }
 
@@ -171,8 +171,8 @@ fn root_generation(board: &Board, id: &str) -> Option<u8> {
 /// The data rate of a PCIe link after line encoding; `None` for a generation with no defined rate.
 fn rate(generation: u8, lanes: u32) -> Option<f64> {
     let (transfers, payload, encoded) = match generation {
-        1 => (2.5, 8.0, 10.0),
-        2 => (5.0, 8.0, 10.0),
+        1 => (2.5, 128.0, 130.0),
+        2 => (5.0, 128.0, 130.0),
         3 => (8.0, 128.0, 130.0),
         4 => (16.0, 128.0, 130.0),
         5 => (32.0, 128.0, 130.0),

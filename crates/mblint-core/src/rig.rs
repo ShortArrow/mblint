@@ -58,6 +58,10 @@ pub fn rebind(
         .filter(|socket| !bindings.contains_key(socket))
         .collect();
     let mut reshaped = !gone.is_empty();
+    if reshaped {
+        let table = document["bindings"].clone().into_table().unwrap();
+        document["bindings"] = Item::Table(table);
+    }
     let left_over = match document["bindings"].as_table_mut() {
         Some(table) => remove_keeping_comments_above(table, &gone),
         None => {
@@ -81,13 +85,13 @@ pub fn rebind(
         match table.get_mut(socket) {
             Some(item) => set_string(item, device),
             None => {
-                table.insert(socket, Item::Value(Value::from(device.as_str())));
+                table.insert(&socket.replace('.', "_"), Item::Value(Value::from(device.as_str())));
                 reshaped = true;
             }
         }
     }
     if let Some(inline) = document["bindings"].as_inline_table_mut()
-        && reshaped
+        && (reshaped || !inline.is_empty())
     {
         inline.fmt();
     }
@@ -123,7 +127,7 @@ fn remove_keeping_comments_above(table: &mut Table, gone: &[String]) -> String {
 
 /// Puts the string `text` in `item` unless it already holds it, keeping the comments around it.
 fn set_string(item: &mut Item, text: &str) {
-    if item.as_str() == Some(text) {
+    if text.is_empty() {
         return;
     }
     let mut value = Value::from(text);
