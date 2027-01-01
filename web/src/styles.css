@@ -964,7 +964,6 @@ body.resizing:has(.splitter.active) {
 }
 .plan-row.slot::before {
   content: "";
-  box-sizing: border-box;
   width: calc(100% - 18px);
   height: 8px;
   border: 1px solid var(--ink);
@@ -983,7 +982,7 @@ body.resizing:has(.splitter.active) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
-  box-sizing: border-box;
+  min-width: 32px;
   margin: 1px 0;
   overflow: hidden;
   border: 1px solid var(--ink);
@@ -997,41 +996,28 @@ body.resizing:has(.splitter.active) {
 }
 .plan-edge {
   align-self: end;
-  width: 12px;
-  border-bottom: 1px solid #fff;
+  border-bottom: 1px solid color-mix(in srgb, #fff 50%, transparent);
 }
 .plan-takes,
 .plan-under {
-  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
   align-self: center;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .plan-takes {
   grid-row: 1;
-  padding-left: 14px;
-  font-weight: 600;
-}
-.plan-takes .number {
-  display: none;
+  height: 1lh;
+  padding-left: 8px;
 }
 .plan-under {
-  margin: 0 6px 0 14px;
+  justify-self: start;
+  max-width: calc(100% - 6px);
+  height: calc(1lh + 2px);
+  margin-left: 4px;
   border: 1px dashed #fff;
-  padding: 0 4px;
-}
-@container (max-width: 110px) {
-  .plan-takes .word,
-  .plan-under .word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .plan-takes .number {
-    display: inline;
-  }
+  padding: 0 3px;
 }
 @media (forced-colors: active) {
   .plan-card {

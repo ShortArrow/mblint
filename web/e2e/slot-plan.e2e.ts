@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { shot } from "./shot";
 
 const BOARD = "boards/asrock/z890_steel_legend_wifi.toml";
 
@@ -129,7 +130,7 @@ test("given a card is too short for its text, when the user places it, then its 
   expect(wholeWords!.y, "the words fit").toBeLessThan(whole!.y + whole!.height / 2);
 });
 
-test("given a card reaches over an empty slot, when the user places it, then the slot is marked inside the card's body in its own row", async ({ page }) => {
+test("given a card reaches over an empty slot, when the user places it, then the slot is marked inside the card's body in its own row", async ({ page }, testInfo) => {
   await place(page, "thick.toml", card("Thick card", 4, 310), "PCIE1");
 
   const mark = plan(page).locator('[data-plan-card="PCIE1"] [data-plan-under="PCIE2"]');
@@ -138,6 +139,8 @@ test("given a card reaches over an empty slot, when the user places it, then the
   expect(Math.abs(inner.y + inner.height / 2 - (row.y + row.height / 2))).toBeLessThan(row.height / 2);
   expect(inner.x + inner.width).toBeLessThanOrEqual(body.x + body.width);
   await expect(plan(page).locator('[data-plan-under="PCIE3"]')).toHaveCount(0);
+  await plan(page).scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "slot-plan-covered");
 });
 
 test("given a card in the parts, when the user places it, then its body in the plan has the hue that marks it in the list", async ({ page }) => {
