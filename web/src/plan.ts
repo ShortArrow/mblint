@@ -9,8 +9,8 @@ export type PlanCard = { socket: string; device: string; position: number; thick
 /** A run of `positions` bracket positions that no card takes, from `position` on. */
 export type FreeRun = { position: number; positions: number };
 
-/** The PCIe slots of a board by position, the cards in them, for each slot under another slot's card the slot of that card, and the free room between the cards. */
-export type Plan = { rows: PlanRow[]; cards: PlanCard[]; coveredBy: Record<string, string>; free: FreeRun[] };
+/** The PCIe slots of a board by position, the cards in them, for each slot under another slot's card the slot of that card, for each empty one of those the slot of the card drawn in `front`, which is the one in the highest position, and the free room between the cards. */
+export type Plan = { rows: PlanRow[]; cards: PlanCard[]; coveredBy: Record<string, string>; front: Record<string, string>; free: FreeRun[] };
 
 /** The runs of positions from `first` up to, not including, `end` that none of `cards` takes. */
 function freeRuns(cards: Pick<PlanCard, "position" | "thickness">[], first: number, end: number): FreeRun[] {
@@ -50,6 +50,12 @@ export function plan(layout: Record<string, LayoutNode>): Plan {
       slots.flatMap(({ id, position }) => {
         const over = sized.find((card) => card.position < position && position < card.position + card.thickness);
         return over === undefined ? [] : [[id, over.socket]];
+      }),
+    ),
+    front: Object.fromEntries(
+      slots.flatMap(({ id, position, device }) => {
+        const over = sized.filter((card) => card.position < position && position < card.position + card.thickness).at(-1);
+        return over === undefined || device !== null ? [] : [[id, over.socket]];
       }),
     ),
     free: freeRuns(sized, first, end),
