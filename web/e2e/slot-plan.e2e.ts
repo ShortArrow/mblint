@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { shot } from "./shot";
 
 const BOARD = "boards/asrock/z890_steel_legend_wifi.toml";
 
@@ -36,6 +37,11 @@ async function place(page: Page, file: string, text: string, socket: string): Pr
 /** The plan of the PCIe slots. */
 function plan(page: Page) {
   return page.getByRole("region", { name: "PCIe slot plan" });
+}
+
+/** The control in the heading of the plan. */
+function heading(page: Page) {
+  return plan(page).getByRole("button", { name: "PCIe slot plan" });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -88,6 +94,88 @@ test("given two cards of different lengths, when the user places both, then the 
   expect(short!.x).toBeCloseTo(long!.x, 0);
 });
 
+test("given a card takes some of the board's positions, when the user places it, then its body says how many it takes and the plan says how many stay free", async ({ page }) => {
+  await expect(plan(page).locator('[data-plan-note="2"]')).toHaveText("Free: 5 positions");
+
+  await place(page, "long.toml", card("Long card", 2, 300), "PCIE1");
+
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]').locator(".plan-takes")).toHaveText("2 positions");
+  await expect(plan(page).locator('[data-plan-note="4"]')).toHaveText("Free: 3 positions");
+  const free = (await plan(page).locator('[data-plan-free="4"]').boundingBox())!;
+  const rows = await Promise.all([3, 4, 6].map((position) => plan(page).locator(`[data-plan-note="${position}"]`).boundingBox()));
+  const middle = (box: typeof free) => box.y + box.height / 2;
+  expect(free.y).toBeGreaterThan(middle(rows[0]!));
+  expect(free.y).toBeLessThan(middle(rows[1]!));
+  expect(free.y + free.height).toBeGreaterThan(middle(rows[2]!));
+
+  await place(page, "last.toml", card("Last card", 1, 300), "PCIE3");
+
+  await expect(plan(page).locator('[data-plan-card="PCIE3"]').locator(".plan-takes")).toHaveText("1 position");
+  await expect(plan(page).locator('[data-plan-note="4"]')).toHaveText("Free: 2 positions");
+});
+
+test("given a card is too short for its text, when the user places it, then its body shows only the number of positions, within the body", async ({ page }) => {
+  await place(page, "long.toml", card("Long card", 1, 300), "PCIE1");
+  await place(page, "none.toml", card("Card of no length", 2, 0), "PCIE2");
+
+  const [body, number, words, whole, wholeWords] = await Promise.all(
+    ['[data-plan-card="PCIE2"]', '[data-plan-card="PCIE2"] .plan-takes b', '[data-plan-card="PCIE2"] .plan-takes span', '[data-plan-card="PCIE1"] .plan-takes b', '[data-plan-card="PCIE1"] .plan-takes span'].map(
+      async (part) => (await plan(page).locator(part).boundingBox())!,
+    ),
+  );
+  await expect(plan(page).locator('[data-plan-card="PCIE2"] .plan-takes b')).toHaveText("2");
+  expect(number!.x).toBeGreaterThanOrEqual(body!.x);
+  expect(number!.x + number!.width).toBeLessThanOrEqual(body!.x + body!.width);
+  expect(words!.y, "the words do not fit").toBeGreaterThanOrEqual(number!.y + number!.height);
+  expect(wholeWords!.y, "the words fit").toBeLessThan(whole!.y + whole!.height / 2);
+});
+
+test("given a card reaches over an empty slot, when the user places it, then the slot is marked inside the card's body in its own row", async ({ page }, testInfo) => {
+  await place(page, "thick.toml", card("Thick card", 4, 310), "PCIE1");
+
+  const mark = plan(page).locator('[data-plan-card="PCIE1"] [data-plan-under="PCIE2"]');
+  await expect(mark).toHaveText(/^✕\s*PCIE2$/);
+  const [inner, body, row] = [(await mark.boundingBox())!, (await plan(page).locator('[data-plan-card="PCIE1"]').boundingBox())!, (await plan(page).locator('[data-plan-position="5"]').boundingBox())!];
+  expect(Math.abs(inner.y + inner.height / 2 - (row.y + row.height / 2))).toBeLessThan(row.height / 2);
+  expect(inner.x + inner.width).toBeLessThanOrEqual(body.x + body.width);
+  await expect(plan(page).locator('[data-plan-under="PCIE3"]')).toHaveCount(0);
+  await plan(page).scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "slot-plan-covered");
+});
+
+test("given a card in the parts, when the user places it, then its body in the plan has the hue that marks it in the list", async ({ page }) => {
+  await place(page, "thick.toml", card("Thick card", 3, 310), "PCIE1");
+
+  const hue = (colour: string) => {
+    const [r, g, b] = colour.match(/[\d.]+/g)!.map(Number) as [number, number, number];
+    const [top, low] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const turn = top === r ? (g - b) / (top - low) : top === g ? 2 + (b - r) / (top - low) : 4 + (r - g) / (top - low);
+    return (turn * 60 + 360) % 360;
+  };
+  const painted = (found: Locator) => found.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const body = await painted(plan(page).locator('[data-plan-card="PCIE1"]'));
+  const listed = await painted(page.locator('[data-part="local/thick.toml"] .chip'));
+  expect(body, "the body is solid").toMatch(/^rgb\(/);
+  expect(Math.abs(hue(body) - hue(listed))).toBeLessThan(3);
+  const lightest = (colour: string) => Math.max(...colour.match(/[\d.]+/g)!.slice(0, 3).map(Number));
+  expect(lightest(body)).toBeLessThan(lightest(listed));
+});
+
+test("given a slot holds a card, when the user places another card that reaches over it, then the card in the slot is drawn over the body of the other", async ({ page }) => {
+  await place(page, "inner.toml", card("Inner card", 1, 150), "PCIE2");
+  await place(page, "thick.toml", card("Thick card", 4, 300), "PCIE1");
+
+  const inner = plan(page).locator('[data-plan-card="PCIE2"]');
+  await inner.scrollIntoViewIfNeeded();
+  const onTop = await inner.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(onTop).toBe(true);
+  await expect(inner, "the body is solid").toHaveCSS("background-color", /^rgb\(/);
+  await expect(plan(page).locator("[data-plan-under]")).toHaveCount(0);
+});
+
 test("given a short card has a long name, when the user looks at the plan on a narrow screen, then the name and the length stand whole beside the drawing", async ({ page }) => {
   await place(page, "long.toml", card("Long card", 1, 300), "PCIE1");
   await place(page, "short.toml", card("Short card with quite a long name", 1, 90), "PCIE2");
@@ -124,7 +212,7 @@ test("given a card covers a slot and the ids of the slots are long, when the use
 });
 
 test("given a board has PCIe slots, when the user looks at the plan, then it says what it leaves out and that distances are not to scale", async ({ page }) => {
-  await expect(plan(page)).toContainText("Only PCIe slots and cards are shown. Distances between slots are not to scale.");
+  await expect(plan(page)).toContainText("Only PCIe slots and cards are shown. Distances between slots are not to scale. A card's thickness is the whole number of positions its file gives.");
 });
 
 test("given a board without a PCIe slot, when the user chooses it, then the page draws no plan", async ({ page }) => {
@@ -139,4 +227,44 @@ test("given a board without a PCIe slot, when the user chooses it, then the page
 
   await expect(page.locator('#bracket [data-socket="M2_1"]')).toBeVisible();
   await expect(plan(page)).toHaveCount(0);
+});
+
+test("given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again", async ({ page }) => {
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "true");
+
+  await heading(page).click();
+
+  await expect(plan(page).locator('[data-plan-position="2"]')).toBeHidden();
+  await expect(plan(page).getByText("Only PCIe slots and cards are shown.")).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+
+  await heading(page).click();
+
+  await expect(plan(page).locator('[data-plan-position="2"]')).toBeVisible();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "true");
+});
+
+test("given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed", async ({ page }) => {
+  await heading(page).click();
+
+  await place(page, "thick.toml", card("Thick card", 3, 310), "PCIE1");
+
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toBeAttached();
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+
+  await page.locator("[data-board]:not(.selected)").first().click();
+
+  await expect(plan(page).locator('[data-plan-card="PCIE1"]')).toHaveCount(0);
+  await expect(plan(page).locator("[data-plan-position]").first()).toBeHidden();
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+});
+
+test("given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed", async ({ page }) => {
+  await heading(page).click();
+
+  await page.reload();
+
+  await expect(heading(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(plan(page).locator("[data-plan-position]").first()).toBeHidden();
 });
