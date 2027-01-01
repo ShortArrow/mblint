@@ -143,7 +143,7 @@ function noun(count: number): string {
 
 /**
  * The body of `card` over the rows of the plan whose first position is `first`, with the positions it
- * takes and a mark for each slot of `under`, the empty slots it covers. Where the body is too short for
+ * takes and a mark for each slot of `under`, the empty slots marked in it. Where the body is too short for
  * the words, the page shows the number and the sign alone.
  */
 function planCardHtml(card: PlanCard, first: number, under: { id: string; position: number }[]): string {
@@ -163,7 +163,7 @@ function planLabelHtml(card: PlanCard, entries: Record<string, CatalogEntry>): s
 
 /** The plan of the PCIe slots of the board laid out as `nodes`, with the cards in them, under a heading that says whether it is `open`; empty when there is no board or no PCIe slot. */
 export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Record<string, CatalogEntry>, open: boolean): string {
-  const { rows, cards, coveredBy, free } = plan(nodes ?? {});
+  const { rows, cards, coveredBy, front, free } = plan(nodes ?? {});
   if (rows.length === 0) return "";
   const first = rows[0]!.position;
   const taken = new Set(cards.map((card) => card.socket));
@@ -177,7 +177,7 @@ export function planHtml(nodes: Record<string, LayoutNode> | null, entries: Reco
     return `<div class="plan-position" data-plan-position="${position}" ${row}>${slots.map((id) => `<b class="mono">${escape(id)}</b> `).join("")}<span class="meta mono">${position}</span></div><div class="plan-row ${open ? "slot" : ""}" ${row}></div><div class="plan-note" data-plan-note="${position}" ${row}>${[...labels, ...covered, ...room].join("")}</div>`;
   });
   const under = (card: PlanCard) =>
-    rows.flatMap(({ position, slots }) => slots.filter((id) => !taken.has(id) && Object.hasOwn(coveredBy, id) && coveredBy[id] === card.socket).map((id) => ({ id, position })));
+    rows.flatMap(({ position, slots }) => slots.filter((id) => Object.hasOwn(front, id) && front[id] === card.socket).map((id) => ({ id, position })));
   const gaps = free.map((run) => `<div class="plan-free" data-plan-free="${run.position}" style="grid-row:${run.position - first + 1} / span ${run.positions}"></div>`);
   return `<section class="group plan" aria-label="PCIe slot plan"><h3 class="group-title"><button class="fold" type="button" data-fold="plan" aria-expanded="${open}" aria-controls="plan">PCIe slot plan<svg class="fold-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg></button></h3>
     <div id="plan"><div class="plan-grid">${lines.join("")}${gaps.join("")}${cards.map((card) => planCardHtml(card, first, under(card))).join("")}</div>

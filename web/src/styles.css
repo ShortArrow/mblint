@@ -983,7 +983,7 @@ body.resizing:has(.splitter.active) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: subgrid;
   min-width: 32px;
-  margin: 1px 0;
+  margin: 3px 0;
   overflow: hidden;
   border: 1px solid var(--ink);
   background: var(--body);

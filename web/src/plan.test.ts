@@ -44,6 +44,10 @@ describe("plan", () => {
     expect(plan({ z: slot(1, [3, 300]), b: slot(2, [2, 300]), c: slot(3) }).coveredBy).toEqual({ b: "z", c: "z" });
   });
 
+  it("names, for each empty slot under a card, the card in the highest position over it", () => {
+    expect(plan({ a: slot(1, [5, 300]), b: slot(2, [2, 300]), c: slot(3), d: slot(4), e: slot(6) }).front).toEqual({ c: "b", d: "a" });
+  });
+
   it("names each run of positions no card takes, by its first position and its length", () => {
     expect(plan({ a: slot(1, [2, 300]), b: slot(3), c: slot(5, [1, 150]), d: slot(6) }).free).toEqual([
       { position: 3, positions: 2 },
@@ -57,6 +61,7 @@ describe("plan", () => {
       cards: [],
       coveredBy: {},
       free: [],
+      front: {},
     });
   });
 
