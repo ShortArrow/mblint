@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complete, faultPosition } from "./complete";
+import { complete, faultPosition, quotedRest } from "./complete";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
@@ -40,6 +40,22 @@ describe("complete", () => {
     expect(offered(device, 'type = "m2_module"\nphysical.|')).toEqual(expect.arrayContaining(["keys", "form_factor"]));
   });
 
+  it("offers in well under a second beside a line that opens a bracket and goes on with spaces", () => {
+    const doc = `note = """\n[${" ".repeat(3000)}\n"""\nve|`;
+    const start = performance.now();
+
+    expect(offered(board, doc)).toContain("vendor");
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it("reads a table header with spaces, a comment and a bracket inside a quoted name", () => {
+    expect(offered(board, '  [ nodes . "A]B" ]  # wide\ntype = "root"\n|')).toContain("lanes");
+  });
+
+  it("reads a table header whose quoted name holds an escaped quote", () => {
+    expect(offered(board, '[nodes.x]\ntype = "root"\n[nodes."a\\"b"]\n|')).toContain("type");
+  });
+
   it("offers the listed values of a field after =", () => {
     expect(offered(board, "[nodes.x]\ntype = |")).toEqual(['"root"', '"mux"', '"bridge"', '"socket"', '"controller"']);
     expect(offered(board, '[nodes.x]\ntype = "socket"\ncategory = "|')).toEqual(
@@ -59,6 +75,19 @@ describe("complete", () => {
     expect(complete(board, doc, doc.length)?.from).toBe(doc.length - 3);
   });
 
+  it("offers nothing after a value that is complete", () => {
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot"|')).toEqual([]);
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot" |')).toEqual([]);
+    expect(offered(board, '[nodes.x]\ncategory = "pcie_slot" # wide, |')).toEqual([]);
+    expect(offered(board, '[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pcie"|')).toEqual([]);
+    expect(offered(board, '[nodes.m]\ntype = "socket"\ncategory = "m2_slot"\nsupported_protocols = ["pcie", "|')).toContain('"sata"');
+  });
+
+  it("offers nothing after a flag that is complete", () => {
+    expect(offered(board, '[nodes.s]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = true|')).toEqual([]);
+    expect(offered(board, '[nodes.s]\ntype = "socket"\ncategory = "pcie_slot"\nopen_ended = tru|')).toEqual(["true", "false"]);
+  });
+
   it("offers the one schema version, in place of what is typed of it, a period included", () => {
     const doc = 'schema_version = "2.';
 
@@ -71,6 +100,31 @@ describe("complete", () => {
     expect(offered(board, "[nod|")).toEqual([]);
     expect(offered(board, "[nodes.x]\nwhen = { |")).toEqual([]);
     expect(offered(board, "[nodes.x]\nnot_a_key.|")).toEqual([]);
+  });
+});
+
+describe("quotedRest", () => {
+  it("reaches to the closing quote of the value the cursor stands in", () => {
+    expect(quotedRest('"')).toBe(1);
+    expect(quotedRest('ie_slot" # wide')).toBe(8);
+    expect(quotedRest('", "sata"]')).toBe(1);
+    expect(quotedRest('X16(G5)_2", is = "empty" }')).toBe(10);
+  });
+
+  it("reaches to the closing quote when a comment behind the value holds a quote", () => {
+    expect(quotedRest('slot" # 5" bracket')).toBe(5);
+    expect(quotedRest('" # 5" bracket')).toBe(1);
+  });
+
+  it("reaches to the closing quote of a quoted key", () => {
+    expect(quotedRest('X16(G5)_1" = 8')).toBe(10);
+  });
+
+  it("stops at the end of the word when the value has no closing quote", () => {
+    expect(quotedRest("")).toBe(0);
+    expect(quotedRest("slot # wide")).toBe(4);
+    expect(quotedRest(', "sata"]')).toBe(0);
+    expect(quotedRest('"sata"]')).toBe(0);
   });
 });
 
