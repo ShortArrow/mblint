@@ -22,6 +22,14 @@
 | WEB-74 | 利用者が GitHub から読み込む操作でフォルダーを読み込む。そこにある rig の一つを適用し、ページのアドレスを別の人に渡す。 | その人が自分のブラウザでそのアドレスを開く。 | 同じフォルダーが開き、同じ rig が適用される。 | `given the user loads a folder with the GitHub control and applies one of its rigs, when another person opens the address the user gives them in their own browser, then they see the same folder with the same rig applied` |
 | WEB-75 | ページのアドレスはフォルダーだけを指している。 | 利用者がそのフォルダーにある rig の一つを適用する。 | ページはその rig をアドレスに加える。 | `applying a rig of the folder adds it to the address, and choosing another board removes it` |
 
+## エディタで利用者の入力を補完する
+
+テスト：[`web/e2e/completion.e2e.ts`](../web/e2e/completion.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-76 | ボード、デバイス、rig のいずれかがエディタで開いている。 | 利用者がキーを打ち始める。 | エディタはそのファイルがその場所に持てるキーで補完を勧める。勧められたキーを選ぶと、打っているキーが補完される。 | `given a board is open in the editor, when the user types the start of a key in a PCIe slot's table, then the editor offers the slot's key and completes it`<br>`given a device is open in the editor, when the user types the start of a key in a card's physical table, then the editor offers the card's key and completes it`<br>`given a rig is open in the editor, when the user types the start of a key at the top of the file, then the editor offers the rig's key and completes it` |
+| WEB-77 | ボード、デバイス、rig のいずれかがエディタで開いている。 | 利用者が、ソケットのカテゴリのように取りうる値が列挙されているフィールドで、`=` の後に値を打ち始める。 | エディタは列挙されている値で補完を勧める。一つを選ぶと、値が補完される。 | `given a board is open in the editor, when the user types the start of a socket's category, then the editor offers the category and completes it` |
 ## PCIe スロットの平面図を見る
 
 テスト：[`web/e2e/slot-plan.e2e.ts`](../web/e2e/slot-plan.e2e.ts)

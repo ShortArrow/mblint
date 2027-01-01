@@ -22,6 +22,14 @@ Tests: [`web/e2e/share-link.e2e.ts`](../web/e2e/share-link.e2e.ts)
 | WEB-74 | The user loads a folder with the GitHub control. The user applies one of its rigs and gives the page's address to another person. | The other person opens the address in their own browser. | They see the same folder with the same rig applied. | `given the user loads a folder with the GitHub control and applies one of its rigs, when another person opens the address the user gives them in their own browser, then they see the same folder with the same rig applied` |
 | WEB-75 | The page's address names only a folder. | The user applies one of its rigs. | The page adds that rig to the address. | `applying a rig of the folder adds it to the address, and choosing another board removes it` |
 
+## Completing what the user types in the editor
+
+Tests: [`web/e2e/completion.e2e.ts`](../web/e2e/completion.e2e.ts)
+
+| id | Given | When | Then | Tests |
+| --- | --- | --- | --- | --- |
+| WEB-76 | A board, a device or a rig is open in the editor. | The user types the start of a key. | The editor offers the keys that the file may hold at that place. Choosing an offered key completes the key being typed. | `given a board is open in the editor, when the user types the start of a key in a PCIe slot's table, then the editor offers the slot's key and completes it`<br>`given a device is open in the editor, when the user types the start of a key in a card's physical table, then the editor offers the card's key and completes it`<br>`given a rig is open in the editor, when the user types the start of a key at the top of the file, then the editor offers the rig's key and completes it` |
+| WEB-77 | A board, a device or a rig is open in the editor. | The user types the start of a value after `=` for a field whose values are listed, such as the category of a socket. | The editor offers the listed values. Choosing one completes the value. | `given a board is open in the editor, when the user types the start of a socket's category, then the editor offers the category and completes it` |
 ## Viewing the plan of the PCIe slots
 
 Tests: [`web/e2e/slot-plan.e2e.ts`](../web/e2e/slot-plan.e2e.ts)
