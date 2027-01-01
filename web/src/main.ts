@@ -1,5 +1,6 @@
 import "./styles.css";
 import init from "./wasm/mblint_wasm";
+import { colour } from "./colour";
 import { rigBundle, zip } from "./export";
 import type { CodeEditor } from "./code";
 import { downloadName, edit } from "./editor";
@@ -27,7 +28,7 @@ import {
   themeChoice,
   toggleTheme,
 } from "./theme";
-import { bracketHtml, colour, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
+import { bracketHtml, diagnosticsHtml, editable, interfaceText, linksHtml, type Notice, noticesHtml, planHtml, PUBLISH_OFFER } from "./view";
 
 const RIG_PATH = "local/rig.toml";
 const LABELS_KEY = "mblint-labels";
@@ -94,7 +95,7 @@ function renderReport(report: Report | null): void {
 
 /** Draws the bracket and the plan of the PCIe slots from the rig as last laid out and checked, with the sockets that take the selected part marked. */
 function renderBracket(): void {
-  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries);
+  $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries, document.documentElement.dataset.plan !== "off");
 }
 
 function render(): void {
@@ -525,9 +526,10 @@ function save(blob: Blob, name: string): void {
 }
 
 type List = "boards" | "parts" | "rigs";
-type Flag = "labels" | "left" | "report" | List;
+type Fold = List | "plan";
+type Flag = "labels" | "left" | "report" | Fold;
 
-const LISTS: List[] = ["boards", "parts", "rigs"];
+const FOLDS: Fold[] = ["boards", "parts", "rigs", "plan"];
 const FLAG_KEYS: Record<Flag, string> = {
   labels: LABELS_KEY,
   left: LEFT_KEY,
@@ -535,6 +537,7 @@ const FLAG_KEYS: Record<Flag, string> = {
   boards: "mblint-boards",
   parts: "mblint-parts",
   rigs: "mblint-rigs",
+  plan: "mblint-plan",
 };
 
 /** Keeps `sidebar`, just collapsed under the pointer, from opening on hover until the pointer leaves it. */
@@ -550,8 +553,8 @@ function setFlag(name: Flag, on: boolean): void {
   writePref(FLAG_KEYS[name], flagValue(on));
 }
 
-/** Shows the list `name` of the left sidebar open or collapsed, and tells the control in its heading. */
-function showList(name: List, open: boolean): void {
+/** Shows `name`, a list of the left sidebar or the plan of the PCIe slots, open or collapsed, and tells the control in its heading. */
+function showFold(name: Fold, open: boolean): void {
   document.documentElement.dataset[name] = flagValue(open);
   document.querySelector(`[data-fold="${name}"]`)?.setAttribute("aria-expanded", String(open));
 }
@@ -560,7 +563,7 @@ document.documentElement.dataset.theme = resolveTheme(storedTheme(), prefersDark
 document.documentElement.dataset.labels = flagValue(flag(readPref(LABELS_KEY), false));
 document.documentElement.dataset.left = flagValue(flag(readPref(LEFT_KEY), true));
 document.documentElement.dataset.report = flagValue(flag(readPref(REPORT_KEY), true));
-for (const name of LISTS) showList(name, name === "parts" || flag(readPref(FLAG_KEYS[name]), true));
+for (const name of FOLDS) showFold(name, flag(readPref(FLAG_KEYS[name]), true));
 sizePanes();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (themeChoice(storedTheme()) === "system") applyTheme("system");
@@ -597,9 +600,9 @@ document.addEventListener("click", (event) => {
   }
   const fold = target.closest<HTMLElement>("[data-fold]");
   if (fold) {
-    const name = fold.dataset.fold as List;
+    const name = fold.dataset.fold as Fold;
     const open = document.documentElement.dataset[name] !== "on";
-    showList(name, open);
+    showFold(name, open);
     writePref(FLAG_KEYS[name], flagValue(open));
     return;
   }

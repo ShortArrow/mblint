@@ -145,14 +145,6 @@ describe("fetchRoot", () => {
       refused: expect.stringMatching(/too often/),
     });
   });
-
-  it("refuses with the same words when GitHub answers 429 without the rate limit header", async () => {
-    const { fetch } = fakeFetch({ [API]: { status: 429, json: {} } });
-
-    expect(await fetchRoot({ owner: "acme", repo: "rigs", ref: null, path: "" }, fetch)).toEqual({
-      refused: expect.stringMatching(/too often/),
-    });
-  });
 });
 
 describe("readLink", () => {

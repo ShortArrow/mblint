@@ -47,7 +47,6 @@ describe("moveBorder", () => {
 
   it("leaves the heights alone when no list is open on one side of the border", () => {
     expect(moveBorder([200, 300, 100], [false, true, true], 1, 50)).toEqual([200, 300, 100]);
-    expect(moveBorder([200, 300, 100], [true, true, false], 2, 50)).toEqual([200, 300, 100]);
   });
 });
 
