@@ -99,6 +99,8 @@ fn parents(board: &Board) -> Vec<Diagnostic> {
     unknown
 }
 
+/// `ParentCycle` diagnostics. A cycle through a parent that supplies no lanes is left to
+/// `InvalidParent`.
 fn cycles(board: &Board) -> Vec<Diagnostic> {
     let mut found: BTreeSet<Vec<String>> = BTreeSet::new();
     for start in board.nodes.keys() {
@@ -107,7 +109,12 @@ fn cycles(board: &Board) -> Vec<Diagnostic> {
             .nodes
             .get(*path.last().expect("path is never empty"))
             .and_then(Node::parent)
-            .filter(|parent| board.nodes.contains_key(*parent))
+            .filter(|parent| {
+                matches!(
+                    board.nodes.get(*parent),
+                    Some(Node::Root(_) | Node::Mux(_) | Node::Bridge(_))
+                )
+            })
         {
             if let Some(at) = path.iter().position(|id| *id == parent) {
                 found.insert(from_smallest(&path[at..]));
