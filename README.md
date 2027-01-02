@@ -22,6 +22,7 @@ The web simulator runs at [mblint.shortarrow.jp](https://mblint.shortarrow.jp/).
 | Document | Contents |
 | --- | --- |
 | [Product requirements](docs/prd.md) | What mblint must do |
+| [Hardware probing and data confidence](docs/prd-probing-confidence.md) | What mblint must do about data it cannot fully verify, and about observing real hardware |
 | [Data schema](docs/spec/schema.md) | The fields of board, device and rig files |
 | [Resolution passes](docs/spec/passes.md) | What each pass checks and reports |
 | [Board lint](docs/spec/lint.md) | What lint checks in a board file on its own |
