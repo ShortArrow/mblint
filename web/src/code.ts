@@ -1,4 +1,4 @@
-import { autocompletion, type Completion, type CompletionContext, completionKeymap, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
+import { autocompletion, type Completion, type CompletionContext, type CompletionResult, completionKeymap, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
@@ -11,6 +11,7 @@ import type { RigNames } from "./rig-names";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
+import { ranked, spans } from "./ranked";
 
 const SCHEMAS: Record<string, object> = { board, device, rig };
 
@@ -58,6 +59,24 @@ function choose(view: EditorView, chosen: Completion, from: number, to: number):
 }
 
 /**
+ * The list of `offers` for the text typed from `from`: ranked by mblint after a quote, by the editor's library otherwise.
+ * While the user types or deletes characters of a word the open list is matched again. Any other text, and an offer
+ * typed to its end, asks the schema anew.
+ */
+function offered(from: number, offers: Completion[], typed: string): CompletionResult {
+  return {
+    from,
+    ...(typed.startsWith('"')
+      ? { options: ranked(offers, typed), filter: false, getMatch: ({ label }: Completion) => spans(label, typed) ?? [] }
+      : { options: offers }),
+    update: (_, __, to, context) => {
+      const now = context.state.sliceDoc(from, to);
+      return /^"?[\w-]*$/.test(now) && !offers.some(({ label }) => label === now) ? offered(from, offers, now) : null;
+    },
+  };
+}
+
+/**
  * An editor of TOML text in `parent`, coloured as TOML, completing keys and values as `complete`
  * offers them for the kind of file `kind()` names (`board`, `device` or `rig`), and calling
  * `changed` after each edit the user makes. `names` gives what a rig on the board it names may name.
@@ -72,11 +91,8 @@ export function codeEditor(
     const of = SCHEMAS[kind() ?? ""];
     const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
     if (!found) return null;
-    return {
-      from: found.from,
-      options: found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" })),
-      validFor: (typed: string) => /^"?[\w-]*$/.test(typed) && !found.options.some(({ label }) => label === typed),
-    };
+    const offers = found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" }));
+    return offered(found.from, offers, context.state.sliceDoc(found.from, context.pos));
   };
   const past = new Compartment();
   const view = new EditorView({
