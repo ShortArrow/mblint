@@ -57,23 +57,33 @@ function choose(view: EditorView, chosen: Completion, from: number, to: number):
   view.dispatch({ ...insertCompletionText(view.state, chosen.displayLabel ?? chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
 }
 
+/** Writes `chosen` from the quote before `from`, where the matched text starts. */
+function chooseQuoted(view: EditorView, chosen: Completion, from: number, to: number): void {
+  choose(view, chosen, from - 1, to);
+}
+
 /**
- * `offers` for the text typed from `from`, whose first character is a quote, matched without that quote, so that a word
- * typed from the middle of an offer is found in it. An offer without a quote is left out, as it cannot match the one typed.
+ * The list of `offers` for the text typed from `from`.
+ *
+ * From the second character after an opening quote on, the offers are matched without that quote, so that a word typed
+ * from the middle of an offer is found in it. An offer without a quote is then left out, as it cannot match.
+ * While the user types or deletes characters of a word the open list is matched again. Any other text, and an offer
+ * typed to its end, asks the schema anew.
  */
-function withoutQuote(from: number, offers: Completion[]): Pick<CompletionResult, "from" | "options" | "getMatch"> {
-  return {
-    from: from + 1,
-    options: offers
-      .filter(({ label }) => label.startsWith('"'))
-      .map((offer) => ({
-        ...offer,
-        label: offer.label.slice(1),
-        displayLabel: offer.label,
-        apply: (view: EditorView, chosen: Completion, start: number, to: number) => choose(view, chosen, start - 1, to),
-      })),
-    getMatch: (_, matched = []) => matched.map((at) => at + 1),
-  };
+function offered(from: number, offers: Completion[]): (typed: string) => CompletionResult {
+  const unquoted = offers
+    .filter(({ label }) => label.startsWith('"'))
+    .map((offer) => ({ ...offer, label: offer.label.slice(1), displayLabel: offer.label, apply: chooseQuoted }));
+  const list = (typed: string): CompletionResult => ({
+    ...(/^"[^"]{2}/.test(typed)
+      ? { from: from + 1, options: unquoted, getMatch: (_: Completion, matched: readonly number[] = []) => matched.map((at) => at + 1) }
+      : { from, options: offers }),
+    update: (_, __, to, context) => {
+      const now = context.state.sliceDoc(from, to);
+      return /^"?[\w-]*$/.test(now) && !offers.some(({ label }) => label === now) ? list(now) : null;
+    },
+  });
+  return list;
 }
 
 /**
@@ -92,10 +102,7 @@ export function codeEditor(
     const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
     if (!found) return null;
     const offers = found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" }));
-    const typed = context.state.sliceDoc(found.from, context.pos);
-    return /^"[^"]{2}/.test(typed)
-      ? { ...withoutQuote(found.from, offers), validFor: /^[\w-]{2,}$/ }
-      : { from: found.from, options: offers, validFor: (typed: string) => /^[\w-]*$/.test(typed) && !offers.some(({ label }) => label === typed) };
+    return offered(found.from, offers)(context.state.sliceDoc(found.from, context.pos));
   };
   const past = new Compartment();
   const view = new EditorView({
