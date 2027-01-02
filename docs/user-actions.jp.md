@@ -36,7 +36,6 @@
 | WEB-81 | エディタでボードを開いている。 | 利用者が Mux のモードの `when` か `disables` にソケットの id の先頭を打つ。 | エディタはそのファイルで定義されているソケットの id を勧める。一つ選ぶと id が補完される。 | `given a board that defines sockets is open in the editor, when the user types the start of the socket a mux's mode tests, then the editor offers the socket and completes it`<br>`given a board that defines sockets is open in the editor, when the user types the start of a socket a mux's mode disables, then the editor offers the socket and completes it` |
 | WEB-82 | エディタでボードを開いている。 | 利用者が Mux のモードの `allocate` にキーの先頭を打つ。 | エディタはその Mux を `parent` に持つソケットとブリッジの id を勧める。その `allocate` ですでにキーとして使われている id は除く。一つ選ぶとキーが補完される。 | `given a board with a socket under a mux and one elsewhere is open in the editor, when the user types a key of the lanes a mode allocates, then the editor offers the socket under the mux alone and completes it` |
 | WEB-86 | エディタで rig を開いている。 | 利用者が `board` にボードのパスの途中の一部分を打ち、勧められたパスを選ぶ。 | エディタはボードのパスを補完する。 | `given a rig is open in the editor, when the user types the start of its board, then the editor offers the path of the board and completes it` |
-| WEB-94 | エディタで rig を開いている。 | 利用者が `board` にボードのパスの途中にある単語を打つ。 | エディタはそのボードのパスを先頭に表示し、単語の文字が飛び飛びにしか現れないパスをその後に並べる。 | `given a rig is open in the editor, when the user types a word from the middle of a board's path, then the editor offers the board whose path holds the word first` |
 | WEB-87 | エディタで開いている rig がボードを指定し、そのソケットの一つにパーツを割り当てている。 | 利用者が `bindings` にキーの先頭を打つ。 | エディタはそのボードのソケットのうち、まだパーツを割り当てていないものの id を勧める。一つ選ぶとキーが補完される。 | `given a rig names a board, when the user types the start of a key in its bindings, then the editor offers the board's sockets not yet bound and completes one` |
 | WEB-88 | パーツにカードと M.2 モジュールがあり、エディタで開いている rig が PCIe スロットのあるボードを指定している。 | 利用者が `bindings` に PCIe スロットの値を打つ。 | エディタはカードのパスを勧め、M.2 モジュールのパスは勧めない。カードを選ぶとそのパスが補完される。 | `given a card and an M.2 module are in the parts, when the user types the value of a PCIe slot in a rig, then the editor offers the card only and completes its path` |
 
@@ -54,3 +53,11 @@
 | WEB-93 | ある PCIe スロットにカードを装着すると、カードが別のカードを装着しているスロットを覆う。 | 利用者がその PCIe スロットにカードを装着する。 | 平面図はスロットを覆うカードの本体の上に、覆われたスロットのカードの本体を重ねて描く。 | `given a slot holds a card, when the user places another card that reaches over it, then the card in the slot is drawn over the body of the other` |
 | WEB-89 | 平面図が開いている。 | 利用者が平面図の見出しを押す。 | 平面図が見出しだけに畳まれ、もう一度見出しを押すと開く。 | `given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again` |
 | WEB-90 | 利用者が平面図を畳んでいる。 | 利用者がカードを装着するか、別のボードを選ぶか、ページをもう一度開く。 | 平面図は畳まれたままである。 | `given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed`<br>`given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed` |
+
+## 図でボードのコントローラを見る
+
+テスト：[`web/e2e/controller-parent.e2e.ts`](../web/e2e/controller-parent.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-95 | エディタで開いているボードに親が指定されていないコントローラがあり、図に表示されていない。 | 利用者がコントローラに `parent` を追加し、ルートを指定する。 | 図でそのルートの下にコントローラが表示される。 | `given a board with a controller that names no parent is open in the editor, when the user gives the controller a parent, then the drawing shows the controller under that parent` |
