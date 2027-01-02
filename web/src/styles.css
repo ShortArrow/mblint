@@ -696,7 +696,8 @@ body.resizing:has(.splitter.active) {
     height: auto;
     margin: 0 8px 8px;
   }
-  .resizer {
+  .resizer,
+  .splitter {
     display: none;
   }
   .sidebar > .full,

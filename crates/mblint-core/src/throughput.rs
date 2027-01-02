@@ -114,14 +114,11 @@ fn settle(interface: &Interface, socket: Capacity, cap: Option<f64>) -> Option<L
     })
 }
 
-/// The capacity of the socket at `path`.
+/// The capacity of the socket at `path`; `None` if it states no lane count or generation.
 ///
-/// Returns `None` if the socket cannot be found, or if a board socket has
-/// no root above it or has neither a mux allocation nor a declared lane count.
-///
-/// A mux allocation takes precedence over the declared lane count. The socket's
-/// generation, when declared, caps the root's generation. An adapter socket
-/// supplies both values directly.
+/// A board socket has the smaller of its own `generation` and its root's, and the lanes a mux
+/// allocates to it, or else its `max_lanes` or `max_electrical_lanes`. A socket inside an adapter
+/// states both itself.
 pub(crate) fn socket_capacity(
     board: &Board,
     installed: &BTreeMap<String, Device>,

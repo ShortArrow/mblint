@@ -17,7 +17,7 @@ Tables marked *strict* reject fields not listed for them. Elsewhere, unlisted fi
 | `source_page` | Optional page of that manual listing the board's expansion and storage |
 | `nodes.<id>` | One node; its kind is given by `type` |
 
-A node id contains no `.`, and no node has the id `unknown`. Every node except a root and a controller names its upstream node in `parent`. A `usb_c` or `usb_a` socket whose upstream the board's manual does not state has `parent = "unknown"`.
+A node id contains no `.`, and no node has the id `unknown`. Every node except a root names its upstream node in `parent`. A `usb_c` or `usb_a` socket whose upstream the board's manual does not state has `parent = "unknown"`.
 
 ### Roots
 

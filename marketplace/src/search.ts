@@ -5,8 +5,8 @@ const PER_PAGE = 100;
 const MAX_PAGES = 10;
 
 /**
- * Searches GitHub for public repositories with the topic `mblint-rig` using `token` and `fetch`.
- * Stops after a page of fewer than 100 results or after 10 pages. Throws on a non-OK response.
+ * The public repositories carrying the topic `mblint-rig`, asked of GitHub's search API with
+ * `token` through `fetch`, page after page until one is not full; fails when GitHub refuses.
  */
 export async function searchTopic(token: string, fetch: (request: Request) => Promise<Response>): Promise<Found[]> {
   const found: Found[] = [];

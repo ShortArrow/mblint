@@ -13,9 +13,9 @@ export type Store = { get(): Promise<Kept | null>; keep(kept: Kept): Promise<voi
 export type Answer = { kind: "answer"; at: number; found: Found[] } | { kind: "busy" } | { kind: "unreachable" };
 
 /**
- * Serves a cached answer younger than an hour, otherwise searches GitHub and tries to cache the result.
- * If the search fails, serves the cached answer or returns unreachable if none exists.
- * If reading the store fails, returns busy without searching.
+ * The answer to serve at `now`: the one kept in `store` while it is younger than an hour, otherwise
+ * GitHub's from `search`, kept for the next visitor; the kept one when GitHub cannot be reached; and
+ * busy, without asking GitHub, when `store` cannot be read.
  */
 export async function currentAnswer(now: number, store: Store, search: () => Promise<Found[]>): Promise<Answer> {
   let kept: Kept | null;

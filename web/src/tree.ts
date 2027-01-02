@@ -47,7 +47,6 @@ function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** The slot index of `node` when it is a numbered socket, or infinity so that it sorts after the numbered ones. */
 function slotIndex(node: LayoutNode): number {
   return node.kind === "socket" && node.slot_index !== null ? node.slot_index : Number.POSITIVE_INFINITY;
 }

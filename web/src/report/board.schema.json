@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Board",
-  "description": "A motherboard as declared in `boards/<vendor>/<model>.toml`.\n\nNodes are keyed by id. Valid ids contain no `.` and cannot be `unknown`.\nNodes other than roots and controllers name their upstream node in `parent`,\nexcept that a `usb_c` or `usb_a` socket may set `parent` to `\"unknown\"`.",
+  "description": "A motherboard as declared in `boards/<vendor>/<model>.toml`.\n\nNodes are keyed by their id, which contains no `.`; every non-root node names its upstream\nnode in `parent`.",
   "type": "object",
   "properties": {
     "model": {
