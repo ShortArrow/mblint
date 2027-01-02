@@ -8,13 +8,13 @@ type Root = Extract<LayoutNode, { kind: "root" }>;
 /**
  * The layout as brackets, one per root, and the sockets whose parent is `unknown` or not a node.
  * Roots are ordered by generation, then by lanes supplied, highest first, then by id. Children
- * are ordered by slot position, then by id; controllers are left out.
+ * are ordered by slot position, then by id; a controller that names no parent is left out.
  */
 export function bracket(layout: Record<string, LayoutNode>): { roots: TreeNode[]; unknown: TreeNode[] } {
   const children = new Map<string, string[]>();
   const unknown: string[] = [];
   for (const [id, node] of Object.entries(layout)) {
-    if (node.kind === "root" || node.kind === "controller" || node.parent === null) continue;
+    if (node.parent === null) continue;
     if (node.parent in layout) {
       children.set(node.parent, [...(children.get(node.parent) ?? []), id]);
     } else if (node.kind === "socket") {
@@ -47,6 +47,7 @@ function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** The slot index of `node` when it is a numbered socket, or infinity so that it sorts after the numbered ones. */
 function slotIndex(node: LayoutNode): number {
   return node.kind === "socket" && node.slot_index !== null ? node.slot_index : Number.POSITIVE_INFINITY;
 }

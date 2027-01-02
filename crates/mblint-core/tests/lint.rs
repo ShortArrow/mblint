@@ -206,6 +206,47 @@ iommu_group = 3
     );
 }
 
+fn controller(id: &str, parent: &str) -> String {
+    format!("\n[nodes.{id}]\ntype = \"controller\"\niommu_group = 3\nparent = \"{parent}\"\n")
+}
+
+#[test]
+fn controller_may_name_a_node_that_supplies_lanes_as_its_parent() {
+    assert_eq!(lint(&board(&controller("sata", "root_cpu"))), vec![]);
+}
+
+#[test]
+fn controller_whose_parent_names_no_node_is_reported() {
+    let board = board(&(controller("lan", "unknown") + &controller("sata", "root_cpux")));
+
+    assert_eq!(
+        lint(&board),
+        vec![
+            Diagnostic::UnknownParent {
+                node: "lan".into(),
+                parent: "unknown".into()
+            },
+            Diagnostic::UnknownParent {
+                node: "sata".into(),
+                parent: "root_cpux".into()
+            },
+        ]
+    );
+}
+
+#[test]
+fn controller_whose_parent_is_a_socket_is_reported() {
+    let board = board(&(slot("PCIE1", "root_cpu") + &controller("sata", "PCIE1")));
+
+    assert_eq!(
+        lint(&board),
+        vec![Diagnostic::InvalidParent {
+            node: "sata".into(),
+            parent: "PCIE1".into()
+        }]
+    );
+}
+
 #[test]
 fn cycle_is_reported_once_from_its_smallest_id() {
     let board = board(

@@ -17,7 +17,7 @@ Tables marked *strict* reject fields not listed for them. Elsewhere, unlisted fi
 | `source_page` | Optional page of that manual listing the board's expansion and storage |
 | `nodes.<id>` | One node; its kind is given by `type` |
 
-A node id contains no `.`, and no node has the id `unknown`. Every node except a root names its upstream node in `parent`. A `usb_c` or `usb_a` socket whose upstream the board's manual does not state has `parent = "unknown"`.
+A node id contains no `.`, and no node has the id `unknown`. Every node except a root names its upstream node in `parent`, but a controller may omit `parent`. A `usb_c` or `usb_a` socket whose upstream the board's manual does not state has `parent = "unknown"`.
 
 ### Roots
 
@@ -69,7 +69,7 @@ A bridge whose parent is a mux draws the lanes the mux allocates to it.
 
 ### Controllers
 
-`type = "controller"` is an onboard controller with an IOMMU group of its own, such as the SATA controller. It carries `iommu_group`. Its other fields are unspecified.
+`type = "controller"` is an onboard controller with an IOMMU group of its own, such as the SATA controller. It carries `iommu_group`. A controller may also name its parent in `parent`, but it draws no lanes from that parent. If its lanes count, describe it as a bridge instead. Its other fields are unspecified.
 
 ### Sockets
 
