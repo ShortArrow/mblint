@@ -6,13 +6,14 @@ import type { CodeEditor } from "./code";
 import { downloadName, edit } from "./editor";
 import { escape } from "./escape";
 import { dataFiles } from "./files";
-import { addLoaded, isLoadableName, type Loaded, resolveRig, sameRig, toWrite } from "./load";
+import { addLoaded, isLoadableName, type Loaded, resolvePath, resolveRig, sameRig, toWrite } from "./load";
 import { catalog, check, type Files, layout, rebind } from "./mblint";
 import type { CatalogEntry } from "./report/CatalogEntry";
 import type { LayoutNode } from "./report/LayoutNode";
 import type { Report } from "./report/Report";
 import type { SocketCategory } from "./report/SocketCategory";
 import { rigToml, takes } from "./rig";
+import { type RigNames, rigNames } from "./rig-names";
 import { newFile, newRig, type Template } from "./templates";
 import { type Address, fetchRoot, parseAddress, readLink, rootOf, withRepository, writeLink } from "./github";
 import { flag, flagValue, readPref, writePref } from "./prefs";
@@ -429,10 +430,18 @@ function chooseBoard(path: string): void {
   render();
 }
 
+/** What the rig open in the editor may name while its text names `named` as its board. */
+function namesForRig(named: string): RigNames {
+  const root = rootOf(editing ?? "");
+  const path = resolvePath(named, files, root);
+  const nodes = path !== null && entries[path]?.kind === "board" ? layout({ [path]: files[path]!, [RIG_PATH]: rigToml(path, {}) }, RIG_PATH) : null;
+  return rigNames(entries, nodes, root);
+}
+
 /** The editor, created once however often it is asked for while CodeMirror loads. */
 function loadCode(): Promise<CodeEditor> {
   loadingCode ??= import("./code").then(({ codeEditor }) =>
-    codeEditor($("editor-text"), () => (editing === null ? null : (entries[editing]?.kind ?? null)), scheduleEdit),
+    codeEditor($("editor-text"), () => (editing === null ? null : (entries[editing]?.kind ?? null)), scheduleEdit, namesForRig),
   );
   return loadingCode;
 }
