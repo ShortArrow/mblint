@@ -14,7 +14,7 @@ lint は、rig なしでボードのファイルだけを検査します。lint 
 - どの mode でも、`when` と `disables` はソケットを指し、`allocate` はその Mux を parent とするソケットとブリッジを指す。
 - Mux を parent とするソケットとブリッジは、どれもその Mux の少なくとも一つの mode からレーンを割り当てられる。
 
-上流を辿ってルートに届かないノードは、原因の側で一度だけ報告します。原因とは、存在しないノードを指す parent、レーンを供給できないノードを指す parent、または循環です。
+親を指定しないコントローラと、`parent = "unknown"` と書いた `usb_c`、`usb_a` のソケットを除き、上流を辿ってルートに届かないノードがあれば、その経路にある原因をそれぞれ一度だけ報告します。原因とは、存在しないノードを指す parent、レーンを供給できないノードを指す parent、または循環です。
 
 ## 装着状態
 
@@ -37,7 +37,7 @@ lint の診断はすべてエラーです。
 | `InvalidNodeId` | ノードの id が `.` を含むか、`unknown` である | `node` |
 | `UnknownParent` | `parent` がどのノードも指さない | `node`、`parent` |
 | `InvalidParent` | `parent` がソケットかコントローラを指す | `node`、`parent` |
-| `ParentCycle` | `parent` を辿るとあるノードに戻る | `nodes`：循環。最小の id から始め、`parent` が導く順 |
+| `ParentCycle` | `parent` を Mux とブリッジだけを経由して辿るとあるノードに戻る | `nodes`：循環。最小の id から始め、`parent` が導く順 |
 | `UnknownModeTarget` | mode が、存在しないノードか、そのフィールドが求める種類でないノードを指す | `mux`、`node` |
 | `ForeignAllocation` | `allocate` が、別のノードを parent とするソケットかブリッジを指す | `mux`、`node` |
 | `UnreachableSocket` | Mux の下のソケットかブリッジが、どの mode からもレーンを割り当てられない | `node` |

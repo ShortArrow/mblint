@@ -14,7 +14,7 @@ Every node's id and parent are checked, and so is every name in the modes of eve
 - In every mode, `when` and `disables` name sockets, and `allocate` names sockets and bridges whose parent is that mux.
 - Every socket and bridge whose parent is a mux is allocated lanes by at least one of its modes.
 
-A node whose upstream chain fails to reach a root is reported once, at the cause: the parent that names no node, the parent that cannot supply lanes, or the cycle.
+Except for a controller that names no parent and a `usb_c` or `usb_a` socket with `parent = "unknown"`, when a node's upstream chain fails to reach a root, each cause on the chain is reported once: a parent that names no node, a parent that cannot supply lanes, or a cycle.
 
 ## Occupancies
 
@@ -37,7 +37,7 @@ Every lint diagnostic is an error.
 | `InvalidNodeId` | A node id contains `.` or is `unknown` | `node` |
 | `UnknownParent` | A `parent` names no node | `node`, `parent` |
 | `InvalidParent` | A `parent` names a socket or a controller | `node`, `parent` |
-| `ParentCycle` | Following `parent` returns to a node | `nodes`: the cycle, starting from its smallest id and in the order `parent` leads |
+| `ParentCycle` | Following `parent` through muxes and bridges alone returns to a node | `nodes`: the cycle, starting from its smallest id and in the order `parent` leads |
 | `UnknownModeTarget` | A mode names a node that does not exist or is not of the kind its field requires | `mux`, `node` |
 | `ForeignAllocation` | `allocate` names a socket or bridge whose parent is another node | `mux`, `node` |
 | `UnreachableSocket` | A socket or bridge under a mux is allocated lanes by none of its modes | `node` |
