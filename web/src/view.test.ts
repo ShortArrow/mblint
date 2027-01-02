@@ -45,7 +45,7 @@ describe("text from a loaded file", () => {
     expect(count(linksHtml(report), AS_TEXT)).toBe(1);
   });
 
-  it("is written as text in the bracket: the id of each root, mux, bridge and socket, and the name of an installed device", () => {
+  it("is written as text in the bracket: the id of each root, mux, bridge, controller and socket, and the name of an installed device", () => {
     const device = "devices/card.toml";
     const socket = (parent: string, installed: string | null): LayoutNode => ({
       kind: "socket",
@@ -62,6 +62,7 @@ describe("text from a loaded file", () => {
       [`root${MARKUP}`]: { kind: "root", parent: null, generation: 5, supplied: 16, demanded: 0 },
       [`mux${MARKUP}`]: { kind: "mux", parent: `root${MARKUP}`, mode: null },
       [`bridge${MARKUP}`]: { kind: "bridge", parent: `root${MARKUP}`, lanes: 4 },
+      [`controller${MARKUP}`]: { kind: "controller", parent: `root${MARKUP}` },
       [`socket${MARKUP}`]: socket(`root${MARKUP}`, device),
       [`loose${MARKUP}`]: socket("unknown", `devices/${MARKUP}`),
     };
@@ -75,6 +76,7 @@ describe("text from a loaded file", () => {
     expect(count(html, `root${AS_TEXT}`)).toBe(1);
     expect(count(html, `mux${AS_TEXT}`)).toBe(1);
     expect(count(html, `bridge${AS_TEXT}`)).toBe(1);
+    expect(count(html, `controller${AS_TEXT}`)).toBe(1);
     expect(count(html, `socket${AS_TEXT}`)).toBe(3);
     expect(count(html, `loose${AS_TEXT}`)).toBe(3);
     expect(count(html, `>${AS_TEXT}<`)).toBe(1);

@@ -82,6 +82,11 @@ parent = "root_cpu"
 [nodes.ctrl_lan]
 type = "controller"
 iommu_group = 9
+
+[nodes.ctrl_sata]
+type = "controller"
+iommu_group = 10
+parent = "root_cpu"
 "#;
 
 const CARD: &str = r#"
@@ -216,7 +221,15 @@ fn socket_that_states_no_lane_count_offers_nothing() {
 }
 
 #[test]
-fn bridge_demands_its_upstream_lanes_and_controller_has_no_parent() {
+fn controller_has_the_parent_its_board_gives_it() {
+    assert_eq!(
+        layout_of("")["ctrl_sata"],
+        json!({ "kind": "controller", "parent": "root_cpu" })
+    );
+}
+
+#[test]
+fn bridge_demands_its_upstream_lanes_and_controller_without_a_parent_has_none() {
     let layout = layout_of("");
 
     assert_eq!(

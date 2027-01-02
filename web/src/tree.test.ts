@@ -30,6 +30,14 @@ describe("bracket", () => {
     expect(bracket(layout).roots.map((tree) => tree.id)).toEqual(["root_a", "root_b"]);
   });
 
+  it("puts a controller that names its parent among the children of that parent, and leaves out one that names none", () => {
+    const sata: LayoutNode = { kind: "controller", parent: "root_b" };
+    const { roots, unknown } = bracket({ ...layout, sata });
+
+    expect(roots[1]!.children).toEqual([{ id: "sata", node: sata, children: [] }]);
+    expect(JSON.stringify([roots, unknown])).not.toContain('"ctrl"');
+  });
+
   it("orders roots by generation, then by lanes supplied, highest first, then by id", () => {
     const roots: Record<string, LayoutNode> = {
       root_a: { kind: "root", parent: null, generation: 4, supplied: 24, demanded: 0 },
