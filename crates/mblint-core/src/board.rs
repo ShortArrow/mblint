@@ -12,8 +12,8 @@ use crate::protocol::Protocol;
 /// A motherboard as declared in `boards/<vendor>/<model>.toml`.
 ///
 /// Nodes are keyed by id. Valid ids contain no `.` and cannot be `unknown`.
-/// Nodes other than roots and controllers name their upstream node in `parent`,
-/// except that a `usb_c` or `usb_a` socket may set `parent` to `"unknown"`.
+/// Nodes other than roots name their upstream node in `parent`, which a controller may leave
+/// out. A `usb_c` or `usb_a` socket may set `parent` to `"unknown"`.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Board {
@@ -55,10 +55,11 @@ pub enum Node {
 }
 
 impl Node {
-    /// The upstream node's id; `None` for a root or a controller.
+    /// The upstream node's id; `None` for a root, or for a controller that states none.
     pub fn parent(&self) -> Option<&str> {
         match self {
-            Node::Root(_) | Node::Controller(_) => None,
+            Node::Root(_) => None,
+            Node::Controller(controller) => controller.parent.as_deref(),
             Node::Mux(mux) => Some(&mux.parent),
             Node::Bridge(bridge) => Some(&bridge.parent),
             Node::Socket(socket) => Some(socket.parent()),
@@ -182,10 +183,12 @@ pub struct Bridge {
     pub upstream_lanes: u32,
 }
 
-/// An onboard controller with an IOMMU group of its own. Other fields are accepted unchecked.
+/// An onboard controller with an IOMMU group of its own, which draws no lanes of its `parent`.
+/// Other fields are accepted unchecked.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Controller {
+    pub parent: Option<String>,
     pub iommu_group: u32,
 }
 

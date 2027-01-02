@@ -84,7 +84,7 @@ function socketHtml(id: string, socket: Socket, context: BracketContext, scale: 
   </div>`;
 }
 
-/** The box of the node at the top of `tree`, by its kind; nothing for a controller. */
+/** The box of the node at the top of `tree`, by its kind. */
 function nodeHtml(tree: TreeNode, context: BracketContext, scale: Scale): string {
   const { id, node } = tree;
   switch (node.kind) {
@@ -105,7 +105,7 @@ function nodeHtml(tree: TreeNode, context: BracketContext, scale: Scale): string
       return `<div class="node"><div class="title"><b class="mono">${escape(id)}</b><span class="meta">bridge</span></div>
         <div class="meta">demands ${node.lanes} lanes</div></div>`;
     case "controller":
-      return "";
+      return `<div class="node"><div class="title"><b class="mono">${escape(id)}</b><span class="meta">controller</span></div></div>`;
   }
 }
 
