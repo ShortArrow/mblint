@@ -8,13 +8,14 @@ type Root = Extract<LayoutNode, { kind: "root" }>;
 /**
  * The layout as brackets, one per root, and the sockets whose parent is `unknown` or not a node.
  * Roots are ordered by generation, then by lanes supplied, highest first, then by id. Children
- * are ordered by slot position, then by id; controllers are left out.
+ * are ordered by slot position, then by id; a controller is left out when it
+ * names no parent, or one that is not a node.
  */
 export function bracket(layout: Record<string, LayoutNode>): { roots: TreeNode[]; unknown: TreeNode[] } {
   const children = new Map<string, string[]>();
   const unknown: string[] = [];
   for (const [id, node] of Object.entries(layout)) {
-    if (node.kind === "root" || node.kind === "controller" || node.parent === null) continue;
+    if (node.parent === null) continue;
     if (node.parent in layout) {
       children.set(node.parent, [...(children.get(node.parent) ?? []), id]);
     } else if (node.kind === "socket") {
