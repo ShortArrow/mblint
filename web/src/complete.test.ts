@@ -121,6 +121,12 @@ describe("complete", () => {
       expect(offered(board, text("allocate = { br| = 4, PCIE1 = 8 }"))).toEqual(["bridge_a"]);
     });
 
+    it("offers no root and no mux for a key of allocate, even one under the mux", () => {
+      const doc = `${text("allocate = { |")}\n\n[nodes.mux_b]\ntype = "mux"\nparent = "mux_a"\n\n[nodes.root_b]\ntype = "root"\nparent = "mux_a"`;
+
+      expect(offered(board, doc)).toEqual(["bridge_a", "PCIE1"]);
+    });
+
     it("quotes an offered key that holds a parenthesis", () => {
       const doc = text("allocate = { |").replaceAll("PCIE1", "x").replace("[nodes.x]", '[nodes."PCIEX16(G5)"]');
 
