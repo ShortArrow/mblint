@@ -14,7 +14,7 @@ Every node's id and parent are checked, and so is every name in the modes of eve
 - In every mode, `when` and `disables` name sockets, and `allocate` names sockets and bridges whose parent is that mux.
 - Every socket and bridge whose parent is a mux is allocated lanes by at least one of its modes.
 
-Except for a controller that names no parent and a `usb_c` or `usb_a` socket with `parent = "unknown"`, when a node's upstream chain fails to reach a root, each cause on the chain is reported once: a parent that names no node, a parent that cannot supply lanes, or a cycle.
+Except for a controller that names no parent and a `usb_c` or `usb_a` socket with `parent = "unknown"`, when a node's upstream chain fails to reach a root, each cause on the chain is reported once: a parent that names no node, a parent that cannot supply lanes, or a cycle through muxes and bridges alone.
 
 ## Occupancies
 
