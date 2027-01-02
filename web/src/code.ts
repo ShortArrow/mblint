@@ -1,4 +1,4 @@
-import { autocompletion, type Completion, type CompletionContext, completionKeymap, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
+import { autocompletion, type Completion, type CompletionContext, type CompletionResult, completionKeymap, insertCompletionText, pickedCompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
@@ -50,11 +50,30 @@ const theme = EditorView.theme({
   ".cm-completionInfo": { maxWidth: "320px", whiteSpace: "pre-wrap" },
 });
 
-/** Writes the label of `chosen` over the text from `from` to `to`, and over the rest of the quoted value the cursor stands in. */
+/** Writes `chosen` as it is shown over the text from `from` to `to`, and over the rest of the quoted value the cursor stands in. */
 function choose(view: EditorView, chosen: Completion, from: number, to: number): void {
   const quoted = view.state.sliceDoc(from, from + 1) === '"';
   const end = quoted ? to + quotedRest(view.state.sliceDoc(to, view.state.doc.lineAt(to).to)) : to;
-  view.dispatch({ ...insertCompletionText(view.state, chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
+  view.dispatch({ ...insertCompletionText(view.state, chosen.displayLabel ?? chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
+}
+
+/**
+ * `offers` for the text typed from `from`, whose first character is a quote, matched without that quote, so that a word
+ * typed from the middle of an offer is found in it. An offer without a quote is left out, as it cannot match the one typed.
+ */
+function withoutQuote(from: number, offers: Completion[]): Pick<CompletionResult, "from" | "options" | "getMatch"> {
+  return {
+    from: from + 1,
+    options: offers
+      .filter(({ label }) => label.startsWith('"'))
+      .map((offer) => ({
+        ...offer,
+        label: offer.label.slice(1),
+        displayLabel: offer.label,
+        apply: (view: EditorView, chosen: Completion, start: number, to: number) => choose(view, chosen, start - 1, to),
+      })),
+    getMatch: (_, matched = []) => matched.map((at) => at + 1),
+  };
 }
 
 /**
@@ -72,9 +91,9 @@ export function codeEditor(
     const of = SCHEMAS[kind() ?? ""];
     const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
     if (!found) return null;
+    const offers = found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" }));
     return {
-      from: found.from,
-      options: found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" })),
+      ...(context.state.sliceDoc(found.from, context.pos).startsWith('"') ? withoutQuote(found.from, offers) : { from: found.from, options: offers }),
       validFor: (typed: string) => /^"?[\w-]*$/.test(typed) && !found.options.some(({ label }) => label === typed),
     };
   };
