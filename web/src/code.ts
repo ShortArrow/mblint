@@ -92,10 +92,10 @@ export function codeEditor(
     const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
     if (!found) return null;
     const offers = found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" }));
-    return {
-      ...(context.state.sliceDoc(found.from, context.pos).startsWith('"') ? withoutQuote(found.from, offers) : { from: found.from, options: offers }),
-      validFor: (typed: string) => /^"?[\w-]*$/.test(typed) && !found.options.some(({ label }) => label === typed),
-    };
+    const typed = context.state.sliceDoc(found.from, context.pos);
+    return /^"[^"]{2}/.test(typed)
+      ? { ...withoutQuote(found.from, offers), validFor: /^[\w-]{2,}$/ }
+      : { from: found.from, options: offers, validFor: (typed: string) => /^[\w-]*$/.test(typed) && !offers.some(({ label }) => label === typed) };
   };
   const past = new Compartment();
   const view = new EditorView({

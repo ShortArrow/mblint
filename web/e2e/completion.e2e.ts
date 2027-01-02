@@ -159,7 +159,9 @@ test("given a rig is open in the editor, when the user types the start of its bo
 });
 
 test("given a rig is open in the editor, when the user types a word from the middle of a board's path, then the editor offers the board whose path holds the word first", async ({ page }) => {
-  await type(page, "rig", RIG, 'board = "steel');
+  await type(page, "rig", RIG, "board = ");
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toBeVisible();
+  await page.keyboard.type('"steel');
 
   await expect(offer(page, '"boards/asrock/z890_steel_legend_wifi.toml"')).toBeVisible();
   await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toHaveText('"boards/asrock/z890_steel_legend_wifi.toml"');
