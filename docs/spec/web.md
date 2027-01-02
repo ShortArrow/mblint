@@ -80,7 +80,7 @@ When a file cannot be loaded, the function throws an `Error` whose message names
 | `controller` | none |
 | `socket` | `category`; `slot_index`, or `null` for a socket other than a PCIe slot; `device`, the path of the device file the rig installs in it, or `null`; `disabled`, whether the selected mode of a mux disables it; `offers`, the generation and lanes the socket offers, as Pass 4 rates a link, or `null` when it states no lane count; `needs`, the generation and lanes of the installed device's PCIe link, or `null` when the socket is empty or the device does not run PCIe; `card`, the `thickness_slots` and `length_mm` of the card installed in the PCIe slot, or `null` when the socket is not a PCIe slot or has no card |
 
-`parent` is the node's parent id, or `null` for a root or a controller. Sockets inside adapters are not in the layout.
+`parent` is the ID of the node's parent, or `null` for a root or a controller that names no parent. Sockets inside adapters are not in the layout.
 
 ## Page
 
@@ -133,7 +133,7 @@ A control beside the heading of the rigs, enabled while a board is chosen, creat
 
 ### The bracket
 
-Each root is drawn as a bracket: its sockets at the leaves on the left, joined through muxes and bridges to the root on the right. Roots are drawn in order of generation, then of the lanes they supply, highest first, then of id. A line runs from each child to the join of its siblings, and from the join to their parent. The lines are one width and meet at their centres, so a line continues straight through a join. A mux shows the position, counted from 1, of its selected mode, or that no mode holds; a bridge shows the lanes it demands. Sockets whose parent is `unknown` are drawn together apart from the roots. Controllers are not drawn.
+Each root is drawn as a bracket: its sockets at the leaves on the left, joined through muxes and bridges to the root on the right. Roots are drawn in order of generation, then of the lanes they supply, highest first, then of id. A line runs from each child to the join of its siblings, and from the join to their parent. The lines are one width and meet at their centres, so a line continues straight through a join. A mux shows the position, counted from 1, of its selected mode, or that no mode holds; a bridge shows the lanes it demands. Sockets whose parent is `unknown` are drawn together apart from the roots. A controller whose `parent` names a root, a mux, or a bridge is drawn under that parent, with its ID shown, if the parent is itself drawn. A controller that names no parent or names a parent absent from the file is not drawn.
 
 A socket shows its id, the device in it and two bars on one scale of Gbps: what the device needs above what the socket offers. Each bar has one block per lane, as wide as the rate of a lane of its generation, so that the bars compare both lane count and generation. The scale is the board's: the longest socket bar on the board is drawn at one fixed width, whatever the board. The part of the upper bar beyond the lower is marked as a shortfall, and the part of the lower bar beyond the upper is drawn faded. An empty socket shows only what it offers, and a socket that offers nothing shows no bars. A socket a mux disables is drawn struck out.
 

@@ -133,6 +133,20 @@ fn device_inside_an_adapter_belongs_to_no_board_group() {
 }
 
 #[test]
+fn controller_draws_no_lanes_of_the_parent_it_names() {
+    let with_parent = BOARD.replace(
+        "type = \"controller\"\n",
+        "type = \"controller\"\nparent = \"root_pch\"\nupstream_lanes = 999\n",
+    );
+    assert_ne!(with_parent, BOARD);
+    let demanded = |text: &str| {
+        resolve_lanes(&Board::from_toml(text).unwrap(), &Occupancy::default()).demanded
+    };
+
+    assert_eq!(demanded(&with_parent), demanded(BOARD));
+}
+
+#[test]
 fn controller_draws_no_lanes() {
     let mut occupancy = Occupancy::default();
     occupancy.install("PCI_E3", mblint_core::protocol::Protocol::Pcie);

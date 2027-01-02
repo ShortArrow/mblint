@@ -54,3 +54,11 @@ Tests: [`web/e2e/slot-plan.e2e.ts`](../web/e2e/slot-plan.e2e.ts)
 | WEB-93 | A card placed in one PCIe slot would cover another slot that holds a card. | The user places the card in the slot from which it covers the other slot. | The plan draws the body of the card in the covered slot over the body of the card covering the slot. | `given a slot holds a card, when the user places another card that reaches over it, then the card in the slot is drawn over the body of the other` |
 | WEB-89 | The plan is open. | The user activates its heading. | The plan collapses to the heading alone, and activating the heading again opens it. | `given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again` |
 | WEB-90 | The user has collapsed the plan. | The user places a card, chooses another board, or opens the page again. | The plan is still collapsed. | `given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed`<br>`given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed` |
+
+## Viewing a board’s controller in the drawing
+
+Tests: [`web/e2e/controller-parent.e2e.ts`](../web/e2e/controller-parent.e2e.ts)
+
+| id | Given | When | Then | Tests |
+| --- | --- | --- | --- | --- |
+| WEB-95 | A board open in the editor has a controller with no parent specified, and the drawing does not show the controller. | The user adds `parent` to the controller, specifying a root. | The drawing shows the controller under that root. | `given a board with a controller that names no parent is open in the editor, when the user gives the controller a parent, then the drawing shows the controller under that parent` |

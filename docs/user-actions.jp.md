@@ -54,3 +54,11 @@
 | WEB-93 | ある PCIe スロットにカードを装着すると、カードが別のカードを装着しているスロットを覆う。 | 利用者がその PCIe スロットにカードを装着する。 | 平面図はスロットを覆うカードの本体の上に、覆われたスロットのカードの本体を重ねて描く。 | `given a slot holds a card, when the user places another card that reaches over it, then the card in the slot is drawn over the body of the other` |
 | WEB-89 | 平面図が開いている。 | 利用者が平面図の見出しを押す。 | 平面図が見出しだけに畳まれ、もう一度見出しを押すと開く。 | `given the plan is open, when the user activates its heading twice, then the plan collapses to the heading and opens again` |
 | WEB-90 | 利用者が平面図を畳んでいる。 | 利用者がカードを装着するか、別のボードを選ぶか、ページをもう一度開く。 | 平面図は畳まれたままである。 | `given the user has collapsed the plan, when the user places a card and chooses another board, then the plan stays collapsed`<br>`given the user has collapsed the plan, when the user opens the page again, then the plan is still collapsed` |
+
+## 図でボードのコントローラを見る
+
+テスト：[`web/e2e/controller-parent.e2e.ts`](../web/e2e/controller-parent.e2e.ts)
+
+| id | Given | When | Then | テスト |
+| --- | --- | --- | --- | --- |
+| WEB-95 | エディタで開いているボードに親が指定されていないコントローラがあり、図に表示されていない。 | 利用者がコントローラに `parent` を追加し、ルートを指定する。 | 図でそのルートの下にコントローラが表示される。 | `given a board with a controller that names no parent is open in the editor, when the user gives the controller a parent, then the drawing shows the controller under that parent` |
