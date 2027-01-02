@@ -434,7 +434,7 @@ function chooseBoard(path: string): void {
 function namesForRig(named: string): RigNames {
   const root = rootOf(editing ?? "");
   const path = resolvePath(named, files, root);
-  const nodes = path !== null && entries[path]?.kind === "board" ? layout({ ...files, [RIG_PATH]: rigToml(path, {}) }, RIG_PATH) : null;
+  const nodes = path !== null && entries[path]?.kind === "board" ? layout({ [path]: files[path]!, [RIG_PATH]: rigToml(path, {}) }, RIG_PATH) : null;
   return rigNames(entries, nodes, root);
 }
 
