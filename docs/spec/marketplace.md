@@ -12,7 +12,7 @@ Each repository is shown with its `<owner>/<repo>`, its description, its number 
 
 The repositories are ordered by their number of stars, most first. A field narrows them to those whose `<owner>/<repo>` or description contains its text, ignoring case.
 
-What the marketplace shows is at most an hour behind GitHub. The marketplace does not read the repositories' files, so a listed repository may hold no rig the simulator can load; the simulator says so when it is opened.
+While GitHub can be reached, what the marketplace shows is at most an hour behind it. The marketplace does not read the repositories' files, so a listed repository may hold no rig the simulator can load; the simulator says so when it is opened.
 
 ## Publishing
 
