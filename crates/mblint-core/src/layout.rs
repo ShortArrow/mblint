@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::board::{Node, Socket, SocketCategory};
+use crate::device::{Device, DeviceKind};
 use crate::evaluate::occupancy;
 use crate::lanes::{LaneResolution, resolve_lanes};
 use crate::protocol::Protocol;
@@ -48,7 +49,17 @@ pub enum LayoutNode {
         offers: Option<LinkWidth>,
         /// The installed device's PCIe link; `None` when empty or not PCIe.
         needs: Option<LinkWidth>,
+        /// Size of the card in a PCIe slot; `None` for any other socket, or without a card.
+        card: Option<CardSize>,
     },
+}
+
+/// The bracket positions a card covers, its own included, and its length.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CardSize {
+    pub thickness_slots: u8,
+    pub length_mm: u16,
 }
 
 /// A PCIe generation and lane count.
@@ -123,5 +134,16 @@ fn socket_node(
         disabled: lanes.disabled.contains(id),
         offers,
         needs,
+        card: slot_index.and_then(|_| card_size(rig.installed.get(id)?)),
+    }
+}
+
+fn card_size(device: &Device) -> Option<CardSize> {
+    match &device.kind {
+        DeviceKind::Card { physical, .. } => Some(CardSize {
+            thickness_slots: physical.thickness_slots.get(),
+            length_mm: physical.length_mm,
+        }),
+        _ => None,
     }
 }

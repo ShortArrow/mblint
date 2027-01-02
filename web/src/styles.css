@@ -430,7 +430,8 @@ body.resizing:has(.splitter.active) {
 }
 :root[data-boards="off"] #boards,
 :root[data-parts="off"] #parts,
-:root[data-rigs="off"] #rigs {
+:root[data-rigs="off"] #rigs,
+:root[data-plan="off"] #plan {
   display: none;
 }
 @media (min-width: 1101px) {
@@ -928,6 +929,100 @@ body.resizing:has(.splitter.active) {
   font-size: 12px;
   color: var(--muted);
   margin: 0 0 8px;
+}
+.plan .group-title {
+  font-weight: inherit;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: fit-content(28%) minmax(80px, 420px) minmax(110px, 1fr);
+  grid-auto-rows: minmax(28px, auto);
+  column-gap: 12px;
+}
+.plan-position {
+  grid-column: 1;
+  align-self: center;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.plan-note {
+  grid-column: 3;
+  align-self: center;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.plan-note .covered {
+  color: var(--warn);
+}
+.plan-row {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.plan-row.slot::before {
+  content: "";
+  width: calc(100% - 18px);
+  height: 8px;
+  border: 1px solid var(--ink);
+}
+.plan-free {
+  grid-column: 2;
+  justify-self: end;
+  width: 7px;
+  margin: 3px 0;
+  border: 1px solid var(--ink);
+  border-left: 0;
+}
+.plan-card {
+  grid-column: 2;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  min-width: 32px;
+  margin: 3px 0;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: var(--body);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.plan-card > * {
+  grid-column: 1;
+}
+.plan-edge {
+  align-self: end;
+  border-bottom: 1px solid color-mix(in srgb, #fff 50%, transparent);
+}
+.plan-takes,
+.plan-under {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+  align-self: center;
+  overflow: hidden;
+}
+.plan-takes {
+  grid-row: 1;
+  height: 1lh;
+  padding-left: 8px;
+}
+.plan-under {
+  justify-self: start;
+  max-width: calc(100% - 6px);
+  height: calc(1lh + 2px);
+  margin-left: 4px;
+  border: 1px dashed #fff;
+  padding: 0 3px;
+}
+@media (forced-colors: active) {
+  .plan-card {
+    forced-color-adjust: none;
+  }
 }
 .tree,
 .branch {

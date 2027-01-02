@@ -15,7 +15,7 @@ describe("rigNames", () => {
     "local/bad.toml": { kind: "invalid", message: "" },
     "local/drive.toml": { ...card, type: "m2_module", socket_category: "m2_slot" },
   };
-  const socket = (category: SocketCategory): LayoutNode => ({ kind: "socket", parent: "cpu", category, slot_index: null, device: null, disabled: false, offers: null, needs: null });
+  const socket = (category: SocketCategory): LayoutNode => ({ kind: "socket", parent: "cpu", category, slot_index: null, device: null, disabled: false, offers: null, needs: null, card: null });
   const nodes: Record<string, LayoutNode> = { cpu: { kind: "root", parent: null, generation: 5, supplied: 16, demanded: 0 }, S1: socket("pcie_slot"), M1: socket("m2_slot"), T1: socket("sata_port") };
 
   it("names the boards, and for each socket the devices it takes, by their paths", () => {

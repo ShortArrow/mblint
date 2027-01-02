@@ -55,6 +55,10 @@ describe("narrow", () => {
     expect(narrow(listed, "lab").map((entry) => entry.name)).toEqual(["acme/rigs"]);
   });
 
+  it("does not match text that runs from the end of a name into its description", () => {
+    expect(narrow(listRepositories([found("acme/rigs", 1, "Home")], []), "rigsHome")).toEqual([]);
+  });
+
   it("keeps every repository for empty text", () => {
     expect(narrow(listed, "")).toEqual(listed);
   });
