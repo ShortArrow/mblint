@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { type Env, handle } from "./worker";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOUR } from "./answer";
+import worker, { type Env, handle } from "./worker";
 
 const NOW = Date.UTC(2026, 10, 13, 12);
 
@@ -32,6 +33,33 @@ describe("handle", () => {
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(await response.text()).toContain("acme/rigs");
     expect(env.put.map(([key]) => key)).toEqual(["answer"]);
+  });
+
+  it("serves what it kept from GitHub to a request within the hour, without asking GitHub again", async () => {
+    const first = envOf(null);
+    await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), first, NOW, github);
+    let asked = 0;
+    const response = await handle(
+      new Request("https://marketplace.mblint.shortarrow.jp/"),
+      envOf(first.put[0]![1]),
+      NOW + HOUR - 1,
+      async () => {
+        asked += 1;
+        return new Response("", { status: 500 });
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("acme/rigs");
+    expect(asked).toBe(0);
+  });
+
+  it("asks GitHub signed in with the environment's token", async () => {
+    const asked: Request[] = [];
+    await handle(new Request("https://marketplace.mblint.shortarrow.jp/"), envOf(null), NOW, async (request) => {
+      asked.push(request);
+      return github();
+    });
+    expect(asked[0]!.headers.get("authorization")).toBe("Bearer secret");
   });
 
   it("narrows the list by the text in the address's q", async () => {
@@ -70,5 +98,28 @@ describe("handle", () => {
 
   it("answers 404 for any other path", async () => {
     expect((await handle(new Request("https://marketplace.mblint.shortarrow.jp/x"), envOf(null), NOW, github)).status).toBe(404);
+  });
+});
+
+describe("the worker", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("answers at the present time, asking GitHub through the global fetch", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const asked: Request[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      asked.push(request);
+      return github();
+    });
+    const env = envOf(JSON.stringify({ at: NOW - 2 * HOUR, found: [] }));
+
+    await worker.fetch(new Request("https://marketplace.mblint.shortarrow.jp/"), env);
+
+    expect(asked).toHaveLength(1);
+    expect(env.put.map(([, kept]) => JSON.parse(kept).at)).toEqual([NOW]);
   });
 });
