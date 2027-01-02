@@ -5,7 +5,9 @@ const BOARDS = ['"boards/gigabyte/z890_aero_g.toml"', '"boards/asrock/z890_steel
 const labels = (typed: string, offers: { label: string }[]) => ranked(offers, typed).map(({ label }) => label);
 
 test("given a quote and a word, when the offers are ranked, then the one holding the word in one piece comes before the one holding its letters apart", () => {
-  expect(labels('"steel', BOARDS)).toEqual(['"boards/asrock/z890_steel_legend_wifi.toml"', '"boards/gigabyte/z890_aero_g.toml"']);
+  const apart = { label: '"boards/asrock/x870_taichi_creator.toml"' };
+
+  expect(labels('"aero', [apart, ...BOARDS])).toEqual(['"boards/gigabyte/z890_aero_g.toml"', apart.label]);
 });
 
 test("given offers that start with the typed text and that hold it further in, when they are ranked, then those that start with it come first", () => {
