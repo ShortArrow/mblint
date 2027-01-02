@@ -27,7 +27,7 @@ enum Command {
         /// Path of the rig file, relative to the data root.
         rig: String,
         /// The directory holding boards/, devices/ and rigs/.
-        #[arg(long, default_value = "data")]
+        #[arg(long, default_value = ".")]
         data_root: PathBuf,
         /// Print the report as JSON.
         #[arg(long)]
@@ -38,7 +38,7 @@ enum Command {
         /// Path of the board file, relative to the data root.
         board: String,
         /// The directory holding boards/, devices/ and rigs/.
-        #[arg(long, default_value = "data")]
+        #[arg(long, default_value = ".")]
         data_root: PathBuf,
         /// Print the report as JSON.
         #[arg(long)]

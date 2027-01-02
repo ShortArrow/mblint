@@ -23,9 +23,10 @@ function storeIn(kv: Env["LISTING"]): Store {
 }
 
 /**
- * The answer to `request` at `now`: the marketplace's page at `/`, narrowed by the address's `q`,
- * asking GitHub through `fetch` when the kept answer is due, or its privacy page at `/privacy`;
- * 503 when busy, 404 for any other path.
+ * Serves the marketplace at `/`, filtered by `q`, and the privacy page at `/privacy`.
+ * Queries GitHub through `fetch` when the cached answer is due for a refresh or missing.
+ * Returns 503 if the store cannot be read or a search fails without a cached answer.
+ * Returns 404 for other paths.
  */
 export async function handle(
   request: Request,

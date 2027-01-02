@@ -81,7 +81,7 @@ fn parents(board: &Board) -> Vec<Diagnostic> {
         };
         let may_be_unknown = matches!(node, Node::Socket(Socket::UsbC(_) | Socket::UsbA(_)));
         match board.nodes.get(parent) {
-            None if may_be_unknown || parent == "unknown" => {}
+            None if may_be_unknown && parent == "unknown" => {}
             None => unknown.push(Diagnostic::UnknownParent {
                 node: id.clone(),
                 parent: parent.to_string(),
@@ -257,7 +257,7 @@ fn occupancies(board: &Board) -> Vec<Diagnostic> {
                     demanded,
                 } => {
                     let greatest = overcommitted.get(&root).map_or(0, |(_, d, _)| *d);
-                    if demanded >= greatest || demanded < greatest {
+                    if demanded > greatest {
                         overcommitted.insert(root, (supplied, demanded, witness.clone()));
                     }
                 }

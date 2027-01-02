@@ -105,20 +105,23 @@ fn pcie_interface(device: &Device) -> Option<&Interface> {
 
 fn settle(interface: &Interface, socket: Capacity, cap: Option<f64>) -> Option<Link> {
     let generation = interface.generation.min(socket.generation);
-    let lanes = socket.lanes;
+    let lanes = u32::from(interface.lanes).min(socket.lanes);
     let uncapped = rate(generation, lanes)?;
     Some(Link {
         generation,
         lanes,
-        gbps: cap.map_or(uncapped, |cap| cap),
+        gbps: cap.map_or(uncapped, |cap| uncapped.min(cap)),
     })
 }
 
-/// The capacity of the socket at `path`; `None` if it states no lane count or generation.
+/// The capacity of the socket at `path`.
 ///
-/// A board socket has the smaller of its own `generation` and its root's, and the lanes a mux
-/// allocates to it, or else its `max_lanes` or `max_electrical_lanes`. A socket inside an adapter
-/// states both itself.
+/// Returns `None` if the socket cannot be found, or if a board socket has
+/// no root above it or has neither a mux allocation nor a declared lane count.
+///
+/// A mux allocation takes precedence over the declared lane count. The socket's
+/// generation, when declared, caps the root's generation. An adapter socket
+/// supplies both values directly.
 pub(crate) fn socket_capacity(
     board: &Board,
     installed: &BTreeMap<String, Device>,
@@ -171,8 +174,8 @@ fn root_generation(board: &Board, id: &str) -> Option<u8> {
 /// The data rate of a PCIe link after line encoding; `None` for a generation with no defined rate.
 fn rate(generation: u8, lanes: u32) -> Option<f64> {
     let (transfers, payload, encoded) = match generation {
-        1 => (2.5, 128.0, 130.0),
-        2 => (5.0, 128.0, 130.0),
+        1 => (2.5, 8.0, 10.0),
+        2 => (5.0, 8.0, 10.0),
         3 => (8.0, 128.0, 130.0),
         4 => (16.0, 128.0, 130.0),
         5 => (32.0, 128.0, 130.0),

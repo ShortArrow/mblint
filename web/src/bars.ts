@@ -51,6 +51,7 @@ export function scaleFor(lengths: number[], width: number): number {
   return longest > 0 ? width / longest : 0;
 }
 
+/** Marks lanes whose midpoint exceeds `other` Gbps. Above `MAX_BLOCKS` lanes, merges each run of equally marked lanes. */
 function lanes(link: LinkWidth, other: number, mark: Block["mark"]): Block[] {
   const width = LANE_GBPS[link.generation] ?? 0;
   if (link.lanes > MAX_BLOCKS) {

@@ -59,7 +59,7 @@ pub fn resolve_tunnels(board: &Board, installed: &BTreeMap<String, Device>) -> T
         .keys()
         .filter_map(|path| {
             enclosing_limits(installed, path)
-                .next()
+                .reduce(f64::min)
                 .map(|cap| (path.clone(), cap))
         })
         .collect();

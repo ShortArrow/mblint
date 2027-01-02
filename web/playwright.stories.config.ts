@@ -1,6 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-/** Opens every story of the built Storybook in Chromium; `npm run build-storybook` builds it first. */
+/**
+ * Opens every story of the Storybook in `storybook-static` in Chromium. Run `npm run build-storybook` first: this
+ * does not build it.
+ */
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.stories.ts",

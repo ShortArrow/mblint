@@ -130,7 +130,7 @@ pub fn resolve_lanes(board: &Board, occupancy: &Occupancy) -> LaneResolution {
 /// Lanes wired to a PCIe or M.2 slot, or 0 for another socket or a slot that states none.
 fn wired_lanes(socket: &Socket) -> u32 {
     match socket {
-        Socket::PcieSlot(_) => None,
+        Socket::PcieSlot(slot) => slot.max_electrical_lanes,
         Socket::M2Slot(slot) => slot.max_lanes,
         Socket::SataPort(_) | Socket::UsbC(_) | Socket::UsbA(_) => None,
     }

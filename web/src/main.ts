@@ -6,13 +6,14 @@ import type { CodeEditor } from "./code";
 import { downloadName, edit } from "./editor";
 import { escape } from "./escape";
 import { dataFiles } from "./files";
-import { addLoaded, isLoadableName, type Loaded, resolveRig, sameRig, toWrite } from "./load";
+import { addLoaded, isLoadableName, type Loaded, resolvePath, resolveRig, sameRig, toWrite } from "./load";
 import { catalog, check, type Files, layout, rebind } from "./mblint";
 import type { CatalogEntry } from "./report/CatalogEntry";
 import type { LayoutNode } from "./report/LayoutNode";
 import type { Report } from "./report/Report";
 import type { SocketCategory } from "./report/SocketCategory";
 import { rigToml, takes } from "./rig";
+import { type RigNames, rigNames } from "./rig-names";
 import { newFile, newRig, type Template } from "./templates";
 import { type Address, fetchRoot, parseAddress, readLink, rootOf, withRepository, writeLink } from "./github";
 import { flag, flagValue, readPref, writePref } from "./prefs";
@@ -63,16 +64,19 @@ let link: { address: Address; rig: string | null } | null = null;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The catalog's `[path, board]` pairs in catalog enumeration order. */
 function boards(): [string, Extract<CatalogEntry, { kind: "board" }>][] {
   return Object.entries(entries).flatMap(([path, entry]) => (entry.kind === "board" ? [[path, entry]] : []));
 }
 
+/** The catalog's `[path, device]` pairs sorted by device name using `localeCompare`. */
 function devices(): [string, Device][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, Device][] => (entry.kind === "device" ? [[path, entry]] : []))
     .sort(([, a], [, b]) => a.name.localeCompare(b.name));
 }
 
+/** The catalog's `[path, rig]` pairs sorted by rig name using `localeCompare`. */
 function rigs(): [string, RigEntry][] {
   return Object.entries(entries)
     .flatMap(([path, entry]): [string, RigEntry][] => (entry.kind === "rig" ? [[path, entry]] : []))
@@ -85,6 +89,7 @@ function isApplied(path: string, entry: RigEntry): boolean {
   return board !== null && resolved.missing.length === 0 && sameRig(resolved, { board, bindings });
 }
 
+/** Shows the report's status, findings and links. A null report clears the status and shows empty-state messages. */
 function renderReport(report: Report | null): void {
   const status = $("status");
   status.className = `status ${report?.status ?? ""}`;
@@ -98,6 +103,11 @@ function renderBracket(): void {
   $("bracket").innerHTML = bracketHtml(nodes, { entries, report, selected }) + planHtml(nodes, entries, document.documentElement.dataset.plan !== "off");
 }
 
+/**
+ * Rebuilds the catalog and selects the first board if needed.
+ * Lays out and checks the rig without unreadable bindings, adds the error
+ * to the notices if either step fails and redraws the page.
+ */
 function render(): void {
   entries = catalog(files);
   if (board !== null && entries[board]?.kind !== "board") board = null;
@@ -176,6 +186,7 @@ function rigTextNotTaken(): boolean {
   return true;
 }
 
+/** Settles pending edits and stops if the open rig has rejected text. Otherwise installs `part` in `socket`, updates the open rig if possible and redraws. */
 function install(socket: string, part: string): void {
   settleEdit();
   if (rigTextNotTaken()) return;
@@ -215,6 +226,10 @@ function settleEdit(): void {
   takeEdit();
 }
 
+/**
+ * Reads the files of `fileList` whose names are plain file names, settles pending edits, then gives what it read to `add`.
+ * Lists each other file in the notices as not loaded. Does nothing when `fileList` is empty.
+ */
 async function load(fileList: FileList | File[]): Promise<void> {
   const chosen = [...fileList];
   const refused = chosen.filter((file) => !isLoadableName(file.name));
@@ -417,6 +432,11 @@ function unreadable(resolved: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(resolved).filter(([, path]) => entries[path]?.kind === "invalid"));
 }
 
+/**
+ * Does nothing if `path` is already selected. Otherwise takes any pending edit first.
+ * If the open rig has rejected text, keeps the current board. Otherwise switches
+ * boards, clears bindings, updates the open rig and redraws.
+ */
 function chooseBoard(path: string): void {
   if (path === board) return;
   settleEdit();
@@ -429,10 +449,18 @@ function chooseBoard(path: string): void {
   render();
 }
 
+/** What the rig open in the editor may name while its text names `named` as its board. */
+function namesForRig(named: string): RigNames {
+  const root = rootOf(editing ?? "");
+  const path = resolvePath(named, files, root);
+  const nodes = path !== null && entries[path]?.kind === "board" ? layout({ [path]: files[path]!, [RIG_PATH]: rigToml(path, {}) }, RIG_PATH) : null;
+  return rigNames(entries, nodes, root);
+}
+
 /** The editor, created once however often it is asked for while CodeMirror loads. */
 function loadCode(): Promise<CodeEditor> {
   loadingCode ??= import("./code").then(({ codeEditor }) =>
-    codeEditor($("editor-text"), () => (editing === null ? null : (entries[editing]?.kind ?? null)), scheduleEdit),
+    codeEditor($("editor-text"), () => (editing === null ? null : (entries[editing]?.kind ?? null)), scheduleEdit, namesForRig),
   );
   return loadingCode;
 }
