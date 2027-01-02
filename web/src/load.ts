@@ -40,12 +40,17 @@ export function resolveRig(
   return { board: resolvedBoard, bindings: resolvedBindings, missing };
 }
 
+/** How a rig from the repository whose prefix is `root` writes `path`: without `root` when the file is of the same repository. */
+export function spell(path: string, root: string): string {
+  return root !== "" && path.startsWith(root) ? path.slice(root.length) : path;
+}
+
 /**
  * The path in `files` that a rig from the repository whose prefix is `root` means by `path`: under
  * `root` first, then as it is, then the loaded file `local/<name>` whose name is its last segment;
  * null when none is in `files`.
  */
-function resolvePath(path: string, files: Files, root: string): string | null {
+export function resolvePath(path: string, files: Record<string, unknown>, root: string): string | null {
   if (root !== "" && `${root}${path}` in files) return `${root}${path}`;
   if (path in files) return path;
   const name = path.slice(path.lastIndexOf("/") + 1);
@@ -73,7 +78,6 @@ export function sameRig(a: Rig, b: Rig): boolean {
  * `keepUnloaded`; a new path is written without `root`.
  */
 export function toWrite(named: Rig, built: Rig, files: Files, root: string, keepUnloaded: boolean): Rig {
-  const spell = (path: string) => (root !== "" && path.startsWith(root) ? path.slice(root.length) : path);
   const bindings: Record<string, string> = {};
   for (const [socket, path] of Object.entries(named.bindings)) {
     const resolved = resolvePath(path, files, root);
@@ -81,7 +85,7 @@ export function toWrite(named: Rig, built: Rig, files: Files, root: string, keep
       bindings[socket] = path;
     }
   }
-  for (const [socket, path] of Object.entries(built.bindings)) bindings[socket] ??= spell(path);
-  const board = resolvePath(named.board, files, root) === built.board ? named.board : spell(built.board);
+  for (const [socket, path] of Object.entries(built.bindings)) bindings[socket] ??= spell(path, root);
+  const board = resolvePath(named.board, files, root) === built.board ? named.board : spell(built.board, root);
   return { board, bindings };
 }
