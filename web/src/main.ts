@@ -227,9 +227,8 @@ function settleEdit(): void {
 }
 
 /**
- * Reads files with plain names, reports rejected names and adds the files under `local/`.
- * Keeps readable files over invalid replacements. Applies a loaded rig or switches
- * to a different loaded board if the open rig allows it.
+ * Reads the files of `fileList` whose names are plain file names, settles pending edits, then gives what it read to `add`.
+ * Lists each other file in the notices as not loaded. Does nothing when `fileList` is empty.
  */
 async function load(fileList: FileList | File[]): Promise<void> {
   const chosen = [...fileList];
