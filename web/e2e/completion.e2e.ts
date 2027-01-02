@@ -158,6 +158,28 @@ test("given a rig is open in the editor, when the user types the start of its bo
   await expect(lastLine(page)).toHaveText('board = "boards/asrock/z890_steel_legend_wifi.toml"');
 });
 
+test("given a rig is open in the editor, when the user types a word from the middle of a board's path, then the editor offers the board whose path holds the word first", async ({ page }) => {
+  await type(page, "rig", RIG, "board = ");
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toBeVisible();
+  await page.keyboard.type('"steel');
+
+  await expect(offer(page, '"boards/asrock/z890_steel_legend_wifi.toml"')).toBeVisible();
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toHaveText('"boards/asrock/z890_steel_legend_wifi.toml"');
+});
+
+test("given the editor offers boards for a typed word, when the user deletes the word back to its quote, then the editor still offers the boards", async ({ page }) => {
+  await type(page, "rig", RIG, "board = ");
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toBeVisible();
+  await page.keyboard.type('"steel');
+  await expect(page.locator("#editor .cm-tooltip-autocomplete li").first()).toHaveText('"boards/asrock/z890_steel_legend_wifi.toml"');
+
+  await page.keyboard.press("ControlOrMeta+Backspace");
+
+  await expect(lastLine(page)).toHaveText('board = "');
+  await page.waitForTimeout(600);
+  await expect(offer(page, '"boards/gigabyte/z890_aero_g.toml"')).toBeVisible();
+});
+
 test("given a rig names a board, when the user types the start of a key in its bindings, then the editor offers the board's sockets not yet bound and completes one", async ({ page }) => {
   await type(page, "rig", `${ON_BOARD}PCIE1 = "devices/x.toml"\n`, "PCIE");
 
