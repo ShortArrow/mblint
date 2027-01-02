@@ -11,6 +11,7 @@ import type { RigNames } from "./rig-names";
 import board from "./report/board.schema.json";
 import device from "./report/device.schema.json";
 import rig from "./report/rig.schema.json";
+import { ranked, spans } from "./ranked";
 
 const SCHEMAS: Record<string, object> = { board, device, rig };
 
@@ -50,40 +51,29 @@ const theme = EditorView.theme({
   ".cm-completionInfo": { maxWidth: "320px", whiteSpace: "pre-wrap" },
 });
 
-/** Writes `chosen` as it is shown over the text from `from` to `to`, and over the rest of the quoted value the cursor stands in. */
+/** Writes the label of `chosen` over the text from `from` to `to`, and over the rest of the quoted value the cursor stands in. */
 function choose(view: EditorView, chosen: Completion, from: number, to: number): void {
   const quoted = view.state.sliceDoc(from, from + 1) === '"';
   const end = quoted ? to + quotedRest(view.state.sliceDoc(to, view.state.doc.lineAt(to).to)) : to;
-  view.dispatch({ ...insertCompletionText(view.state, chosen.displayLabel ?? chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
-}
-
-/** Writes `chosen` from the quote before `from`, where the matched text starts. */
-function chooseQuoted(view: EditorView, chosen: Completion, from: number, to: number): void {
-  choose(view, chosen, from - 1, to);
+  view.dispatch({ ...insertCompletionText(view.state, chosen.label, from, end), annotations: pickedCompletion.of(chosen) });
 }
 
 /**
- * The list of `offers` for the text typed from `from`.
- *
- * From the second character after an opening quote on, the offers are matched without that quote, so that a word typed
- * from the middle of an offer is found in it. An offer without a quote is then left out, as it cannot match.
+ * The list of `offers` for the text typed from `from`: ranked by mblint after a quote, by the editor's library otherwise.
  * While the user types or deletes characters of a word the open list is matched again. Any other text, and an offer
  * typed to its end, asks the schema anew.
  */
-function offered(from: number, offers: Completion[]): (typed: string) => CompletionResult {
-  const unquoted = offers
-    .filter(({ label }) => label.startsWith('"'))
-    .map((offer) => ({ ...offer, label: offer.label.slice(1), displayLabel: offer.label, apply: chooseQuoted }));
-  const list = (typed: string): CompletionResult => ({
-    ...(/^"[^"]{2}/.test(typed)
-      ? { from: from + 1, options: unquoted, getMatch: (_: Completion, matched: readonly number[] = []) => matched.map((at) => at + 1) }
-      : { from, options: offers }),
+function offered(from: number, offers: Completion[], typed: string): CompletionResult {
+  return {
+    from,
+    ...(typed.startsWith('"')
+      ? { options: ranked(offers, typed), filter: false, getMatch: ({ label }: Completion) => spans(label, typed) ?? [] }
+      : { options: offers }),
     update: (_, __, to, context) => {
       const now = context.state.sliceDoc(from, to);
-      return /^"?[\w-]*$/.test(now) && !offers.some(({ label }) => label === now) ? list(now) : null;
+      return /^"?[\w-]*$/.test(now) && !offers.some(({ label }) => label === now) ? offered(from, offers, now) : null;
     },
-  });
-  return list;
+  };
 }
 
 /**
@@ -102,7 +92,7 @@ export function codeEditor(
     const found = of && complete(of, context.state.doc.toString(), context.pos, kind() === "rig" ? names : undefined);
     if (!found) return null;
     const offers = found.options.map(({ label, info }) => ({ label, info, apply: choose, type: label.startsWith('"') ? "enum" : "property" }));
-    return offered(found.from, offers)(context.state.sliceDoc(found.from, context.pos));
+    return offered(found.from, offers, context.state.sliceDoc(found.from, context.pos));
   };
   const past = new Compartment();
   const view = new EditorView({
