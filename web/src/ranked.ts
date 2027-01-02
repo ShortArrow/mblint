@@ -23,7 +23,7 @@ export function spans(offer: string, typed: string): number[] | null {
 
 /**
  * The `offers` that hold the text typed after a quote: first those that start with it, then those that hold it in one
- * piece further in, then those that hold its letters apart. Within each group the offers keep their order.
+ * piece further in, then those that hold its letters apart. Each group stands in alphabetical order.
  */
 export function ranked<T extends { label: string }>(offers: T[], typed: string): T[] {
   const group = (places: number[]) => (places.length > 2 ? 2 : places[0] > 1 ? 1 : 0);
@@ -32,6 +32,6 @@ export function ranked<T extends { label: string }>(offers: T[], typed: string):
       const places = spans(offer.label, typed);
       return places ? [{ offer, group: group(places) }] : [];
     })
-    .sort((a, b) => a.group - b.group)
+    .sort((a, b) => a.group - b.group || a.offer.label.localeCompare(b.offer.label))
     .map(({ offer }) => offer);
 }

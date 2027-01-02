@@ -16,8 +16,8 @@ test("given a typed text in another letter case, when the offers are ranked, the
   expect(labels('"STEEL', BOARDS)[0]).toBe('"boards/asrock/z890_steel_legend_wifi.toml"');
 });
 
-test("given the opening quote alone, when the offers are ranked, then every quoted offer stays in its place and one without a quote is left out", () => {
-  expect(labels('"', [...BOARDS, { label: "board" }])).toEqual(BOARDS.map(({ label }) => label));
+test("given the opening quote alone, when the offers are ranked, then the quoted offers stand in alphabetical order and one without a quote is left out", () => {
+  expect(labels('"', [...BOARDS, { label: "board" }])).toEqual(['"boards/asrock/z890_steel_legend_wifi.toml"', '"boards/gigabyte/z890_aero_g.toml"', '"boards/msi/mag_z890_tomahawk_wifi.toml"']);
 });
 
 test("given an offer, when the typed letters are looked up in it, then the places to mark are those of the letters", () => {
