@@ -436,6 +436,7 @@ The engine runs four passes over the graph.
    * `mblint-core` runs locally in the browser as Wasm.
 2. **Interactive topology visualizer**
    * Switches between the board layout (slots, I/O panel) and the bus wiring graph behind it.
+   * Starts with a top-down plan of PCIe slots and cards. Ultimately shows their physical arrangement in 3D because a flat plan alone is insufficient to understand it.
    * Shows nested external devices such as eGPU boxes and USB hubs, and how bandwidth changes through them.
 3. **Bring your own data**
    * Dropping a TOML file for a custom board or adapter onto the page checks it immediately.
